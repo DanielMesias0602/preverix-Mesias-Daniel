@@ -18,18 +18,26 @@ Muestra quien usa PREVERIX y con que sistemas externos se comunica.
 title: PREVERIX — Diagrama de Contexto (C4 Nivel 1)
 ---
 flowchart TB
-    usuario(["Ejecutivo comercial / Analista B2B<br/>[Persona]<br/>Registra fuentes, consulta el directorio, lanza el Extractor y el Auditor.<br/>Opera el sistema para construir el expediente de Minera Las Bambas."])
+    usuario(["Ejecutivo comercial / Analista B2B<br/>[Persona]<br/>Registra fuentes, consulta el directorio,<br/>lanza el Extractor y el Auditor.<br/>Opera el sistema para construir<br/>el expediente de Minera Las Bambas."])
 
-    preverix["Sistema PREVERIX<br/>[Sistema]<br/>Motor de inteligencia comercial B2B.<br/>Gestiona el expediente, valida invariantes, extrae afirmaciones y genera el plan R01.<br/>Corre sobre PHP + MySQL + XAMPP."]
+    preverix["Sistema PREVERIX<br/>[Sistema]<br/>Motor de inteligencia comercial B2B.<br/>Gestiona el expediente, valida invariantes,<br/>extrae afirmaciones y genera el<br/>plan R01. Corre sobre PHP + MySQL + XAMPP."]
 
-    gemini["API de Gemini (Google)<br/>[Sistema externo]<br/>Proveedor externo de IA. Recibe texto como dato y devuelve JSON estructurado<br/>con afirmaciones candidatas. Solo se invoca desde el backend PHP."]
+    gemini["API de Gemini (Google)<br/>[Sistema externo]<br/>Proveedor externo de IA.<br/>Recibe texto como dato y<br/>devuelve JSON estructurado con afirmaciones<br/>candidatas. Solo se invoca desde<br/>el backend PHP."]
 
-    fuentes["Fuentes documentales oficiales<br/>[Sistema externo]<br/>Documentos publicos del cliente objetivo: sitio web de Minera Las Bambas,<br/>reportes anuales, bases de proveedores homologados, comunicados de prensa oficiales.<br/>El usuario los consulta manualmente y pega el texto en el Extractor."]
+    fuentes["Fuentes documentales oficiales<br/>[Sistema externo]<br/>Documentos publicos del cliente objetivo:<br/>sitio web de Minera Las Bambas,<br/>reportes anuales, bases de proveedores<br/>homologados, comunicados de prensa oficiales.<br/>El usuario los consulta manualmente<br/>y pega el texto en el Extractor."]
 
     usuario -->|"Usa<br/>(HTTP / Navegador web)"| preverix
-    usuario -->|"Consulta manualmente y copia el texto<br/>(Navegador / PDF)"| fuentes
-    preverix -->|"Envia texto como dato y recibe JSON estructurado<br/>(HTTPS / REST)"| gemini
-    preverix -.->|"No accede directamente — el usuario intermedia"| fuentes
+    usuario -->|"Consulta manualmente y copia<br/>el texto (Navegador / PDF)"| fuentes
+    preverix -->|"Envia texto como dato y<br/>recibe JSON estructurado (HTTPS / REST)"| gemini
+    preverix -.->|"No accede directamente —<br/>el usuario intermedia"| fuentes
+
+    classDef persona fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef sistema fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef externo fill:#555555,stroke:#333333,color:#ffffff
+
+    class usuario persona
+    class preverix sistema
+    class gemini,fuentes externo
 ```
 
 ### Diagrama C4 Nivel 2 — Contenedores
@@ -46,25 +54,33 @@ flowchart TB
     subgraph preverix_boundary ["Sistema PREVERIX"]
         direction TB
 
-        webapp["Aplicacion web PHP<br/>[Contenedor: PHP puro sobre Apache/XAMPP]<br/>Sirve todas las vistas HTML/CSS/JS. Contiene los seis componentes del PMV:<br/>Ficha, Base de evidencias, Directorio, Extractor, Auditor.<br/>Valida todos los invariantes INV-1 a INV-8 antes de cualquier escritura en MySQL."]
+        webapp["Aplicacion web PHP<br/>[Contenedor: PHP puro sobre Apache/XAMPP]<br/>Sirve todas las vistas HTML/CSS/JS.<br/>Contiene los seis componentes del PMV:<br/>Ficha, Base de evidencias, Directorio,<br/>Extractor, Auditor. Valida todos los<br/>invariantes INV-1 a INV-8 antes<br/>de cualquier escritura en MySQL."]
 
-        n8n["Orquestador n8n<br/>[Contenedor: n8n (Agente estratega)]<br/>Flujo del Componente 6. Lee evidencias vigentes via Servidor MCP, genera los pasos del plan R01<br/>y los presenta al usuario. La escritura en la tabla accion ocurre via PHP tras confirmacion del usuario, nunca desde n8n."]
+        n8n["Orquestador n8n<br/>[Contenedor: n8n (Agente estratega)]<br/>Flujo del Componente 6.<br/>Lee evidencias vigentes via Servidor MCP,<br/>genera los pasos del plan R01<br/>y los presenta al usuario.<br/>La escritura en la tabla accion<br/>ocurre via PHP tras confirmacion<br/>del usuario, nunca desde n8n."]
 
-        mcp["Servidor MCP<br/>[Contenedor: Python — solo lectura]<br/>Expone los datos de MySQL a agentes externos mediante el protocolo MCP.<br/>No puede ejecutar INSERT, UPDATE ni DELETE. Se invoca unicamente por el Agente estratega n8n."]
+        mcp["Servidor MCP<br/>[Contenedor: Python — solo lectura]<br/>Expone los datos de MySQL<br/>a agentes externos mediante el<br/>protocolo MCP. No puede ejecutar<br/>INSERT, UPDATE ni DELETE.<br/>Se invoca unicamente por el<br/>Agente estratega n8n."]
 
-        mysql[("Base de datos MySQL<br/>[Contenedor: MySQL sobre XAMPP]<br/>Almacena las 10 tablas del PMV: organizacion, cargo, persona, vinculo, fuente,<br/>afirmacion, expediente, celda_matriz, accion y bitacora_rechazo.<br/>Todas las FK declaradas con ON DELETE RESTRICT.")]
+        mysql[("Base de datos MySQL<br/>[Contenedor: MySQL sobre XAMPP]<br/>Almacena las 10 tablas del PMV:<br/>organizacion, cargo, persona, vinculo,<br/>fuente, afirmacion, expediente, celda_matriz,<br/>accion y bitacora_rechazo. Todas las<br/>FK declaradas con ON DELETE RESTRICT.")]
     end
 
     gemini["API de Gemini<br/>[Sistema externo]<br/>Proveedor externo de IA"]
 
     usuario -->|"Usa el navegador<br/>(HTTP)"| webapp
-    usuario -->|"Confirma o descarta pasos del plan R01<br/>(HTTP / Navegador)"| n8n
-    webapp -->|"Lee y escribe (unica fuente de escritura)<br/>(SQL / MySQLi)"| mysql
-    webapp -->|"Envia texto como dato, recibe JSON<br/>(HTTPS / REST)"| gemini
-    webapp -->|"Desencadena el flujo estratega via webhook<br/>(HTTP)"| n8n
-    n8n -->|"Devuelve pasos sugeridos para confirmacion del usuario<br/>(HTTP / JSON)"| webapp
+    usuario -->|"Confirma o descarta pasos<br/>del plan R01 (HTTP / Navegador)"| n8n
+    webapp -->|"Lee y escribe (unica fuente<br/>de escritura) (SQL / MySQLi)"| mysql
+    webapp -->|"Envia texto como dato,<br/>recibe JSON (HTTPS / REST)"| gemini
+    webapp -->|"Desencadena el flujo estratega<br/>via webhook (HTTP)"| n8n
+    n8n -->|"Devuelve pasos sugeridos para<br/>confirmacion del usuario (HTTP / JSON)"| webapp
     n8n -->|"Consulta evidencias vigentes<br/>(MCP / HTTP)"| mcp
     mcp -->|"Solo lectura — SELECT<br/>(SQL / MySQLi)"| mysql
+
+    classDef persona fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef sistema fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef externo fill:#555555,stroke:#333333,color:#ffffff
+
+    class usuario persona
+    class webapp,n8n,mcp,mysql sistema
+    class gemini externo
 ```
 
 ---
