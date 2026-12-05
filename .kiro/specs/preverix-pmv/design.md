@@ -1,4 +1,4 @@
-﻿# design.md — Diseno tecnico del PMV PREVERIX
+# design.md — Diseno tecnico del PMV PREVERIX
 
 **Proyecto:** PREVERIX — Motor de inteligencia comercial B2B
 **Equipo:** Mesias-Daniel | Integrante: Daniel Mesias De la Cruz
@@ -14,21 +14,22 @@
 Muestra quien usa PREVERIX y con que sistemas externos se comunica.
 
 ```mermaid
-C4Context
-    title PREVERIX — Diagrama de Contexto (C4 Nivel 1)
+---
+title: PREVERIX — Diagrama de Contexto (C4 Nivel 1)
+---
+flowchart TB
+    usuario(["Ejecutivo comercial / Analista B2B<br/>[Persona]<br/>Registra fuentes, consulta el directorio, lanza el Extractor y el Auditor.<br/>Opera el sistema para construir el expediente de Minera Las Bambas."])
 
-    Person(usuario, "Ejecutivo comercial / Analista B2B", "Registra fuentes, consulta el directorio, lanza el Extractor y el Auditor. Opera el sistema para construir el expediente de Minera Las Bambas.")
+    preverix["Sistema PREVERIX<br/>[Sistema]<br/>Motor de inteligencia comercial B2B.<br/>Gestiona el expediente, valida invariantes, extrae afirmaciones y genera el plan R01.<br/>Corre sobre PHP + MySQL + XAMPP."]
 
-    System(preverix, "Sistema PREVERIX", "Motor de inteligencia comercial B2B. Gestiona el expediente, valida invariantes, extrae afirmaciones y genera el plan R01. Corre sobre PHP + MySQL + XAMPP.")
+    gemini["API de Gemini (Google)<br/>[Sistema externo]<br/>Proveedor externo de IA. Recibe texto como dato y devuelve JSON estructurado<br/>con afirmaciones candidatas. Solo se invoca desde el backend PHP."]
 
-    System_Ext(gemini, "API de Gemini (Google)", "Proveedor externo de IA. Recibe texto como dato y devuelve JSON estructurado con afirmaciones candidatas. Solo se invoca desde el backend PHP.")
+    fuentes["Fuentes documentales oficiales<br/>[Sistema externo]<br/>Documentos publicos del cliente objetivo: sitio web de Minera Las Bambas,<br/>reportes anuales, bases de proveedores homologados, comunicados de prensa oficiales.<br/>El usuario los consulta manualmente y pega el texto en el Extractor."]
 
-    System_Ext(fuentes, "Fuentes documentales oficiales", "Documentos publicos del cliente objetivo: sitio web de Minera Las Bambas, reportes anuales, bases de proveedores homologados, comunicados de prensa oficiales. El usuario los consulta manualmente y pega el texto en el Extractor.")
-
-    Rel(usuario, preverix, "Usa", "HTTP / Navegador web")
-    Rel(preverix, gemini, "Envia texto como dato y recibe JSON estructurado", "HTTPS / REST")
-    Rel(usuario, fuentes, "Consulta manualmente y copia el texto", "Navegador / PDF")
-    Rel(preverix, fuentes, "No accede directamente — el usuario intermedia", "")
+    usuario -->|"Usa<br/>(HTTP / Navegador web)"| preverix
+    usuario -->|"Consulta manualmente y copia el texto<br/>(Navegador / PDF)"| fuentes
+    preverix -->|"Envia texto como dato y recibe JSON estructurado<br/>(HTTPS / REST)"| gemini
+    preverix -.->|"No accede directamente — el usuario intermedia"| fuentes
 ```
 
 ### Diagrama C4 Nivel 2 — Contenedores
@@ -36,31 +37,34 @@ C4Context
 Muestra los procesos y almacenes de datos que forman PREVERIX.
 
 ```mermaid
-C4Container
-    title PREVERIX — Diagrama de Contenedores (C4 Nivel 2)
+---
+title: PREVERIX — Diagrama de Contenedores (C4 Nivel 2)
+---
+flowchart TB
+    usuario(["Ejecutivo comercial / Analista B2B<br/>[Persona]<br/>Usuario principal del sistema"])
 
-    Person(usuario, "Ejecutivo comercial / Analista B2B", "Usuario principal del sistema")
+    subgraph preverix_boundary ["Sistema PREVERIX"]
+        direction TB
 
-    System_Boundary(preverix_boundary, "Sistema PREVERIX") {
-        Container(webapp, "Aplicacion web PHP", "PHP puro sobre Apache/XAMPP", "Sirve todas las vistas HTML/CSS/JS. Contiene los seis componentes del PMV: Ficha, Base de evidencias, Directorio, Extractor, Auditor. Valida todos los invariantes INV-1 a INV-8 antes de cualquier escritura en MySQL.")
+        webapp["Aplicacion web PHP<br/>[Contenedor: PHP puro sobre Apache/XAMPP]<br/>Sirve todas las vistas HTML/CSS/JS. Contiene los seis componentes del PMV:<br/>Ficha, Base de evidencias, Directorio, Extractor, Auditor.<br/>Valida todos los invariantes INV-1 a INV-8 antes de cualquier escritura en MySQL."]
 
-        Container(mysql, "Base de datos MySQL", "MySQL sobre XAMPP", "Almacena las 10 tablas del PMV: organizacion, cargo, persona, vinculo, fuente, afirmacion, expediente, celda_matriz, accion y bitacora_rechazo. Todas las FK declaradas con ON DELETE RESTRICT.")
+        n8n["Orquestador n8n<br/>[Contenedor: n8n (Agente estratega)]<br/>Flujo del Componente 6. Lee evidencias vigentes via Servidor MCP, genera los pasos del plan R01<br/>y los presenta al usuario. La escritura en la tabla accion ocurre via PHP tras confirmacion del usuario, nunca desde n8n."]
 
-        Container(mcp, "Servidor MCP", "Python — solo lectura", "Expone los datos de MySQL a agentes externos mediante el protocolo MCP. No puede ejecutar INSERT, UPDATE ni DELETE. Se invoca unicamente por el Agente estratega n8n.")
+        mcp["Servidor MCP<br/>[Contenedor: Python — solo lectura]<br/>Expone los datos de MySQL a agentes externos mediante el protocolo MCP.<br/>No puede ejecutar INSERT, UPDATE ni DELETE. Se invoca unicamente por el Agente estratega n8n."]
 
-        Container(n8n, "Orquestador n8n", "n8n (Agente estratega)", "Flujo del Componente 6. Lee evidencias vigentes via Servidor MCP, genera los pasos del plan R01 y los presenta al usuario. La escritura en la tabla accion ocurre via PHP tras confirmacion del usuario, nunca desde n8n.")
-    }
+        mysql[("Base de datos MySQL<br/>[Contenedor: MySQL sobre XAMPP]<br/>Almacena las 10 tablas del PMV: organizacion, cargo, persona, vinculo, fuente,<br/>afirmacion, expediente, celda_matriz, accion y bitacora_rechazo.<br/>Todas las FK declaradas con ON DELETE RESTRICT.")]
+    end
 
-    System_Ext(gemini, "API de Gemini", "Proveedor externo de IA")
+    gemini["API de Gemini<br/>[Sistema externo]<br/>Proveedor externo de IA"]
 
-    Rel(usuario, webapp, "Usa el navegador", "HTTP")
-    Rel(webapp, mysql, "Lee y escribe (unica fuente de escritura)", "SQL / MySQLi")
-    Rel(webapp, gemini, "Envia texto como dato, recibe JSON", "HTTPS / REST")
-    Rel(n8n, mcp, "Consulta evidencias vigentes", "MCP / HTTP")
-    Rel(mcp, mysql, "Solo lectura — SELECT", "SQL / MySQLi")
-    Rel(webapp, n8n, "Desencadena el flujo estratega via webhook", "HTTP")
-    Rel(n8n, webapp, "Devuelve pasos sugeridos para confirmacion del usuario", "HTTP / JSON")
-    Rel(usuario, n8n, "Confirma o descarta pasos del plan R01", "HTTP / Navegador")
+    usuario -->|"Usa el navegador<br/>(HTTP)"| webapp
+    usuario -->|"Confirma o descarta pasos del plan R01<br/>(HTTP / Navegador)"| n8n
+    webapp -->|"Lee y escribe (unica fuente de escritura)<br/>(SQL / MySQLi)"| mysql
+    webapp -->|"Envia texto como dato, recibe JSON<br/>(HTTPS / REST)"| gemini
+    webapp -->|"Desencadena el flujo estratega via webhook<br/>(HTTP)"| n8n
+    n8n -->|"Devuelve pasos sugeridos para confirmacion del usuario<br/>(HTTP / JSON)"| webapp
+    n8n -->|"Consulta evidencias vigentes<br/>(MCP / HTTP)"| mcp
+    mcp -->|"Solo lectura — SELECT<br/>(SQL / MySQLi)"| mysql
 ```
 
 ---
