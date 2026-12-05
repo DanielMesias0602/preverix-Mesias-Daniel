@@ -6,8 +6,6 @@ inclusion: always
 
 ## Arbol de carpetas
 
-Las carpetas src/, sql/, mcp_server/ y n8n/ corresponden a la construccion del Dia 3 y no existen todavia en el repositorio. Se listan aqui como referencia del diseno definitivo.
-
 ```
 preverix-MesiasDaniel/
 |-- README.md
@@ -29,23 +27,6 @@ preverix-MesiasDaniel/
 |           |-- requirements.md         # Requisitos del PMV
 |           |-- design.md               # Diseno tecnico
 |           |-- tasks.md                # Tareas de implementacion
-|
-|-- [DIA 3] src/                        # Codigo fuente PHP (construccion Dia 3)
-|   |-- index.php
-|   |-- config/
-|   |   |-- db.php
-|   |-- models/
-|   |-- views/
-|   |-- controllers/
-|   |-- api/
-|-- [DIA 3] sql/                        # Scripts SQL (construccion Dia 3)
-|   |-- schema.sql
-|   |-- datos_prueba.sql
-|-- [DIA 3] mcp_server/                 # Servidor MCP Python (construccion Dia 3)
-|   |-- server.py
-|   |-- requirements.txt
-|-- [DIA 3] n8n/                        # Flujos n8n (construccion Dia 3)
-|   |-- flujo_agente_estratega.json
 ```
 
 ## Las 9 tablas minimas (snake_case en espanol)
@@ -64,7 +45,7 @@ Representa al cliente objetivo (Minera Las Bambas) y a cualquier empresa relacio
 | dominio_oficial | VARCHAR(255) | Dominio web oficial (ej. lasbambas.com.pe) |
 | tipo | VARCHAR(100) | Tipo: cliente_objetivo, subsidiaria, contratista |
 | pais | VARCHAR(100) | Pais de operacion |
-| sector | VARCHAR(100) | Sector: mineria, etc. |
+| sector | VARCHAR(100) | Sector economico |
 | creado_en | DATETIME | Fecha de creacion del registro |
 
 ### cargo
@@ -170,7 +151,10 @@ Pasos del plan de accion R01 generados por el Agente estratega.
 | expediente_id | INT FK | Referencia al expediente |
 | descripcion | TEXT | Descripcion del paso de accion |
 | orden | INT | Numero de orden en el plan |
-| estado | VARCHAR(50) | pendiente, en_progreso, completado |
+| estado | VARCHAR(50) | pendiente, en_gestion, completado, bloqueado, no_requerido |
+| responsable | VARCHAR(255) | Cargo o persona responsable del paso |
+| fecha_programada | DATE | Fecha objetivo para ejecutar el paso |
+| canal | VARCHAR(255) | Canal de contacto recomendado |
 | creado_en | DATETIME | Fecha de creacion del registro |
 
 ## Convenciones de nombres
