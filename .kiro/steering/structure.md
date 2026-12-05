@@ -8,7 +8,7 @@ inclusion: always
 
 Las carpetas src/, sql/, mcp_server/ y n8n/ corresponden a la construccion del Dia 3 y no existen todavia en el repositorio. Se listan aqui como referencia del diseno definitivo.
 
-`
+```
 preverix-MesiasDaniel/
 |-- README.md
 |-- .gitignore
@@ -46,7 +46,7 @@ preverix-MesiasDaniel/
 |   |-- requirements.txt
 |-- [DIA 3] n8n/                        # Flujos n8n (construccion Dia 3)
 |   |-- flujo_agente_estratega.json
-`
+```
 
 ## Las 9 tablas minimas (snake_case en espanol)
 
