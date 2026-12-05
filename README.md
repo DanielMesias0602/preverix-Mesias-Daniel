@@ -26,5 +26,5 @@ PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de
 | [.kiro/specs/preverix-pmv/design.md](.kiro/specs/preverix-pmv/design.md) | Diseno tecnico y arquitectura |
 | [.kiro/specs/preverix-pmv/tasks.md](.kiro/specs/preverix-pmv/tasks.md) | Tareas de implementacion |
 | [docs/validacion.md](docs/validacion.md) | Registro de validacion y pruebas de aceptacion |
-| [docs/adr/ADR-001.md](docs/adr/ADR-001.md) | Registro de decision arquitectonica 001 |
-| [docs/adr/ADR-002.md](docs/adr/ADR-002.md) | Registro de decision arquitectonica 002 |
+| [docs/adr/ADR-001-motor-bd.md](docs/adr/ADR-001-motor-bd.md) | Registro de decision arquitectonica 001 |
+| [docs/adr/ADR-002-proveedor-ia.md](docs/adr/ADR-002-proveedor-ia.md) | Registro de decision arquitectonica 002 |
