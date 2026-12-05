@@ -1,16 +1,32 @@
-# Secretos
+﻿# Claves de API y variables de entorno
 .env
-.env.*
+.env.local
+.env.*.local
 
-# Logs y sistema
+# Logs
 *.log
-desktop.ini
-Thumbs.db
+cad_mcp.log
+
+# macOS
 .DS_Store
 
-# Python y dependencias
+# Windows
+Thumbs.db
+desktop.ini
+
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
 .venv/
 venv/
-node_modules/
+env/
+
+# PHP - dependencias externas
+vendor/
+
+# Editores
+.idea/
+.vscode/
+*.swp
+*.swo
