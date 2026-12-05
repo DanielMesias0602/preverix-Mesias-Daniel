@@ -1,0 +1,16 @@
+# Secretos
+.env
+.env.*
+
+# Logs y sistema
+*.log
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Python y dependencias
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
