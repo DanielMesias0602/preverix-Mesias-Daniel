@@ -1,11 +1,34 @@
 ﻿# Claves de API y variables de entorno
 .env
 .env.local
+.env.*
+!.env.example
 .env.*.local
 
 # Logs
 *.log
+*.log.*
 cad_mcp.log
+
+# Respaldos y bases de datos locales
+*.bak
+*.backup
+*.old
+*.orig
+*~
+*.tmp
+*.dump
+*.sql.gz
+*.sqlite
+*.db
+
+# Claves y certificados privados
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
 
 # macOS
 .DS_Store
@@ -24,6 +47,7 @@ env/
 
 # PHP - dependencias externas
 vendor/
+app/config.php
 
 # Editores
 .idea/
