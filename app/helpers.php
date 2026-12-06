@@ -90,6 +90,39 @@ function formattedDate(?string $date): string
     return $parsed === false ? 'Fecha no disponible' : date('d/m/Y', $parsed);
 }
 
+function groupAffirmationsByAttribute(array $affirmations): array
+{
+    $groups = [];
+
+    foreach ($affirmations as $affirmation) {
+        $key = serialize([
+            $affirmation['cargo_id'] === null ? null : (int) $affirmation['cargo_id'],
+            $affirmation['persona_id'] === null ? null : (int) $affirmation['persona_id'],
+            (string) $affirmation['sujeto'],
+            (string) $affirmation['atributo'],
+        ]);
+        $groups[$key][] = $affirmation;
+    }
+
+    foreach ($groups as &$versions) {
+        usort(
+            $versions,
+            static function (array $left, array $right): int {
+                $versionOrder = (int) $right['version'] <=> (int) $left['version'];
+
+                if ($versionOrder !== 0) {
+                    return $versionOrder;
+                }
+
+                return (int) $right['id'] <=> (int) $left['id'];
+            },
+        );
+    }
+    unset($versions);
+
+    return array_values($groups);
+}
+
 function statusClass(string $status): string
 {
     if ($status === 'Sugerido por PREVERIX') {

@@ -158,6 +158,8 @@ if ($pdo instanceof PDO) {
     $affirmations = $statement->fetchAll();
 }
 
+$affirmationGroups = groupAffirmationsByAttribute($affirmations);
+
 require __DIR__ . '/header.php';
 ?>
 
@@ -177,7 +179,7 @@ require __DIR__ . '/header.php';
         <div class="panel empty-state">Aún no hay fuentes registradas.</div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table sources-table">
                 <thead>
                 <tr>
                     <th scope="col">Código / origen</th>
@@ -197,7 +199,7 @@ require __DIR__ . '/header.php';
                             <?php endif; ?>
                             <span class="muted small"><?= h($source['origen']) ?></span>
                         </td>
-                        <td>
+                        <td class="source-url-cell">
                             <?php if ($sourceUrl !== null): ?>
                                 <a href="<?= h($sourceUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($source['enlace_o_documento']) ?></a>
                             <?php else: ?>
@@ -214,8 +216,8 @@ require __DIR__ . '/header.php';
     <?php endif; ?>
 </section>
 
-<section class="section split-layout">
-    <div class="panel panel-body">
+<section class="section evidence-form-layout">
+    <div class="panel panel-body evidence-form-card">
         <div class="section-header">
             <div>
                 <h2>Registrar fuente</h2>
@@ -225,7 +227,7 @@ require __DIR__ . '/header.php';
         <form method="post" action="evidencia.php#fuentes">
             <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
             <input type="hidden" name="form_action" value="create_source">
-            <div class="stack">
+            <div class="evidence-form-fields">
                 <div class="field">
                     <label for="origen">Origen</label>
                     <select id="origen" name="origen" required>
@@ -238,7 +240,7 @@ require __DIR__ . '/header.php';
                     <label for="codigo">Código DEMO (solo para fuente simulada)</label>
                     <input id="codigo" name="codigo" maxlength="50" pattern="DEMO-.+" placeholder="DEMO-FNT-04">
                 </div>
-                <div class="field">
+                <div class="field field-full">
                     <label for="enlace_o_documento">Enlace o nombre del documento</label>
                     <textarea id="enlace_o_documento" name="enlace_o_documento" required></textarea>
                 </div>
@@ -255,7 +257,7 @@ require __DIR__ . '/header.php';
         </form>
     </div>
 
-    <div class="panel panel-body">
+    <div class="panel panel-body evidence-form-card">
         <div class="section-header">
             <div>
                 <h2>Nueva afirmación</h2>
@@ -265,8 +267,8 @@ require __DIR__ . '/header.php';
         <form method="post" action="evidencia.php#afirmaciones">
             <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
             <input type="hidden" name="form_action" value="create_affirmation">
-            <div class="stack">
-                <div class="field">
+            <div class="evidence-form-fields">
+                <div class="field field-full">
                     <label for="fuente_id">Fuente obligatoria</label>
                     <select id="fuente_id" name="fuente_id" required>
                         <option value="">Selecciona una fuente</option>
@@ -285,11 +287,11 @@ require __DIR__ . '/header.php';
                     <label for="atributo">Atributo</label>
                     <input id="atributo" name="atributo" maxlength="255" required>
                 </div>
-                <div class="field">
+                <div class="field field-full">
                     <label for="valor">Valor</label>
                     <textarea id="valor" name="valor" required></textarea>
                 </div>
-                <div class="field">
+                <div class="field field-full">
                     <label for="contenido">Contenido literal o detalle</label>
                     <textarea id="contenido" name="contenido" required></textarea>
                 </div>
@@ -341,7 +343,7 @@ require __DIR__ . '/header.php';
             <h2>Base de evidencia</h2>
             <p>Las sugerencias se distinguen de los datos confirmados; las correcciones agregan una versión nueva.</p>
         </div>
-        <span class="badge badge-pending"><?= h(count($affirmations)) ?> resultados</span>
+        <span class="badge badge-pending"><?= h(count($affirmationGroups)) ?> atributos</span>
     </div>
     <form class="filter-bar" method="get" action="evidencia.php#afirmaciones">
         <div class="field">
@@ -366,100 +368,135 @@ require __DIR__ . '/header.php';
         <a class="button secondary" href="evidencia.php#afirmaciones">Limpiar</a>
     </form>
 
-    <div class="panel">
-        <?php if ($affirmations === []): ?>
+    <div class="evidence-claim-list">
+        <?php if ($affirmationGroups === []): ?>
             <div class="empty-state">No hay afirmaciones que coincidan con los filtros.</div>
         <?php else: ?>
-            <?php foreach ($affirmations as $affirmation): ?>
-                <?php $suggested = (int) $affirmation['es_sugerida_por_preverix'] === 1; ?>
-                <article class="claim-card <?= h($suggested ? 'is-suggested' : '') ?>" id="afirmacion-<?= h($affirmation['id']) ?>">
-                    <div class="claim-topline">
-                        <div>
+            <?php foreach ($affirmationGroups as $versions): ?>
+                <?php
+                $affirmation = $versions[0];
+                $historicalAffirmations = array_slice($versions, 1);
+                $suggested = (int) $affirmation['es_sugerida_por_preverix'] === 1;
+                ?>
+                <article class="panel claim-card evidence-claim-card <?= h($suggested ? 'is-suggested' : '') ?>" id="afirmacion-<?= h($affirmation['id']) ?>">
+                    <div class="claim-topline evidence-claim-topline">
+                        <div class="evidence-claim-heading">
                             <h3><?= h($affirmation['sujeto']) ?> · <?= h($affirmation['atributo']) ?></h3>
-                            <div class="claim-meta">
-                                <span>Versión <?= h($affirmation['version']) ?></span>
-                                <span><?= h((int) $affirmation['es_historico'] === 1 ? 'Histórica' : 'Vigente en el historial') ?></span>
+                            <div class="claim-version-meta">
+                                <span>
+                                    Versión <?= h($affirmation['version']) ?> ·
+                                    <?= h((int) $affirmation['es_historico'] === 1 ? 'Histórica' : 'Vigente en el historial') ?>
+                                </span>
                                 <?php if ($affirmation['afirmacion_anterior_id'] !== null): ?>
                                     <a href="#afirmacion-<?= h($affirmation['afirmacion_anterior_id']) ?>">
-                                        Anterior: versión <?= h($affirmation['version_anterior'] ?? '—') ?> (id <?= h($affirmation['afirmacion_anterior_id']) ?>)
+                                        Anterior: versión <?= h($affirmation['version_anterior'] ?? '—') ?>
                                     </a>
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <div class="stack">
+                        <div class="claim-statuses">
                             <span class="<?= h(statusClass($affirmation['estado_evidencia'])) ?>"><?= h($affirmation['estado_evidencia']) ?></span>
                             <span class="<?= h(statusClass($affirmation['estado_vigencia'])) ?>"><?= h($affirmation['estado_vigencia']) ?></span>
                         </div>
                     </div>
                     <p class="claim-value"><?= h($affirmation['valor']) ?></p>
-                    <div class="claim-meta">
-                        <span>Consulta: <?= h($affirmation['fecha_consulta']) ?></span>
-                        <span>Dato: <?= h(formattedDate($affirmation['fecha_del_dato'])) ?></span>
-                        <span>Cargo: <?= h($affirmation['cargo_id'] ?? '—') ?></span>
-                        <span>Persona: <?= h($affirmation['persona_id'] ?? '—') ?></span>
-                    </div>
-                    <p class="claim-source">
-                        <?= h($affirmation['origen']) ?> ·
+                    <div class="evidence-traceability">
+                        <span class="evidence-traceability-item">Consulta: <?= h($affirmation['fecha_consulta']) ?></span>
+                        <span class="evidence-traceability-item">Dato: <?= h(formattedDate($affirmation['fecha_del_dato'])) ?></span>
+                        <span class="evidence-traceability-item">Cargo: <?= h($affirmation['cargo_id'] ?? '—') ?></span>
+                        <span class="evidence-traceability-item">Persona: <?= h($affirmation['persona_id'] ?? '—') ?></span>
+                        <span class="evidence-traceability-item evidence-source-item">Fuente: <?= h($affirmation['origen']) ?> ·
                         <?php $claimUrl = safeExternalUrl($affirmation['enlace_o_documento']); ?>
                         <?php if ($claimUrl !== null): ?>
                             <a href="<?= h($claimUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($affirmation['enlace_o_documento']) ?></a>
                         <?php else: ?>
                             <?= h($affirmation['enlace_o_documento']) ?>
                         <?php endif; ?>
-                    </p>
-                    <?php if ($affirmation['estado_evidencia'] === 'Descartado'): ?>
-                        <p class="notice notice-warning"><strong>Motivo / detalle:</strong> <?= h($affirmation['contenido'] ?: 'Sin motivo registrado') ?></p>
-                    <?php else: ?>
-                        <details>
-                            <summary>Ver contenido de respaldo</summary>
-                            <p><?= h($affirmation['contenido']) ?></p>
-                        </details>
-                    <?php endif; ?>
-                    <?php if ((int) $affirmation['es_historico'] === 0): ?>
-                        <details
-                            id="correccion-<?= h($affirmation['id']) ?>"
-                            class="version-form"
-                            <?= h($correctionId !== null && (int) $correctionId === (int) $affirmation['id'] ? 'open' : '') ?>
-                        >
-                            <summary>Corregir afirmación en P4</summary>
-                            <form method="post" action="evidencia.php#afirmacion-<?= h($affirmation['id']) ?>">
-                                <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
-                                <input type="hidden" name="form_action" value="new_version">
-                                <input type="hidden" name="afirmacion_id" value="<?= h($affirmation['id']) ?>">
-                                <input type="hidden" name="fuente_id" value="<?= h($affirmation['fuente_id']) ?>">
-                                <input type="hidden" name="cargo_id" value="<?= h($affirmation['cargo_id'] ?? '') ?>">
-                                <input type="hidden" name="persona_id" value="<?= h($affirmation['persona_id'] ?? '') ?>">
-                                <input type="hidden" name="sujeto" value="<?= h($affirmation['sujeto']) ?>">
-                                <input type="hidden" name="atributo" value="<?= h($affirmation['atributo']) ?>">
-                                <div class="field">
-                                    <label for="valor-nuevo-<?= h($affirmation['id']) ?>">Valor corregido</label>
-                                    <textarea id="valor-nuevo-<?= h($affirmation['id']) ?>" name="valor" required><?= h($affirmation['valor']) ?></textarea>
-                                </div>
-                                <div class="field">
-                                    <label for="contenido-nuevo-<?= h($affirmation['id']) ?>">Contenido de respaldo</label>
-                                    <textarea id="contenido-nuevo-<?= h($affirmation['id']) ?>" name="contenido" required><?= h($affirmation['contenido']) ?></textarea>
-                                </div>
-                                <div class="form-grid">
+                        </span>
+                    </div>
+                    <div class="claim-actions">
+                        <?php if ($affirmation['estado_evidencia'] === 'Descartado'): ?>
+                            <p class="notice notice-warning"><strong>Motivo / detalle:</strong> <?= h($affirmation['contenido'] ?: 'Sin motivo registrado') ?></p>
+                        <?php else: ?>
+                            <details class="claim-evidence-action">
+                                <summary>Ver contenido de respaldo</summary>
+                                <p><?= h($affirmation['contenido']) ?></p>
+                            </details>
+                        <?php endif; ?>
+                        <?php if ((int) $affirmation['es_historico'] === 0): ?>
+                            <details
+                                id="correccion-<?= h($affirmation['id']) ?>"
+                                class="version-form claim-correction"
+                                <?= h($correctionId !== null && (int) $correctionId === (int) $affirmation['id'] ? 'open' : '') ?>
+                            >
+                                <summary>Corregir afirmación en P4</summary>
+                                <form method="post" action="evidencia.php#afirmacion-<?= h($affirmation['id']) ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                                    <input type="hidden" name="form_action" value="new_version">
+                                    <input type="hidden" name="afirmacion_id" value="<?= h($affirmation['id']) ?>">
+                                    <input type="hidden" name="fuente_id" value="<?= h($affirmation['fuente_id']) ?>">
+                                    <input type="hidden" name="cargo_id" value="<?= h($affirmation['cargo_id'] ?? '') ?>">
+                                    <input type="hidden" name="persona_id" value="<?= h($affirmation['persona_id'] ?? '') ?>">
+                                    <input type="hidden" name="sujeto" value="<?= h($affirmation['sujeto']) ?>">
+                                    <input type="hidden" name="atributo" value="<?= h($affirmation['atributo']) ?>">
                                     <div class="field">
-                                        <label for="estado-nuevo-<?= h($affirmation['id']) ?>">Estado de evidencia</label>
-                                        <select id="estado-nuevo-<?= h($affirmation['id']) ?>" name="estado_evidencia" required>
-                                            <?php foreach (ESTADOS_EVIDENCIA as $state): ?>
-                                                <option value="<?= h($state) ?>" <?= h($affirmation['estado_evidencia'] === $state ? 'selected' : '') ?>><?= h($state) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
+                                        <label for="valor-nuevo-<?= h($affirmation['id']) ?>">Valor corregido</label>
+                                        <textarea id="valor-nuevo-<?= h($affirmation['id']) ?>" name="valor" required><?= h($affirmation['valor']) ?></textarea>
                                     </div>
                                     <div class="field">
-                                        <label for="vigencia-nueva-<?= h($affirmation['id']) ?>">Estado de vigencia</label>
-                                        <select id="vigencia-nueva-<?= h($affirmation['id']) ?>" name="estado_vigencia" required>
-                                            <?php foreach (ESTADOS_VIGENCIA as $state): ?>
-                                                <option value="<?= h($state) ?>" <?= h($affirmation['estado_vigencia'] === $state ? 'selected' : '') ?>><?= h($state) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
+                                        <label for="contenido-nuevo-<?= h($affirmation['id']) ?>">Contenido de respaldo</label>
+                                        <textarea id="contenido-nuevo-<?= h($affirmation['id']) ?>" name="contenido" required><?= h($affirmation['contenido']) ?></textarea>
                                     </div>
-                                </div>
-                                <div class="form-actions"><button type="submit">Crear versión <?= h((int) $affirmation['version'] + 1) ?></button></div>
-                            </form>
-                        </details>
+                                    <div class="form-grid">
+                                        <div class="field">
+                                            <label for="estado-nuevo-<?= h($affirmation['id']) ?>">Estado de evidencia</label>
+                                            <select id="estado-nuevo-<?= h($affirmation['id']) ?>" name="estado_evidencia" required>
+                                                <?php foreach (ESTADOS_EVIDENCIA as $state): ?>
+                                                    <option value="<?= h($state) ?>" <?= h($affirmation['estado_evidencia'] === $state ? 'selected' : '') ?>><?= h($state) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="field">
+                                            <label for="vigencia-nueva-<?= h($affirmation['id']) ?>">Estado de vigencia</label>
+                                            <select id="vigencia-nueva-<?= h($affirmation['id']) ?>" name="estado_vigencia" required>
+                                                <?php foreach (ESTADOS_VIGENCIA as $state): ?>
+                                                    <option value="<?= h($state) ?>" <?= h($affirmation['estado_vigencia'] === $state ? 'selected' : '') ?>><?= h($state) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-actions"><button type="submit">Crear versión <?= h((int) $affirmation['version'] + 1) ?></button></div>
+                                </form>
+                            </details>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($historicalAffirmations !== []): ?>
+                        <section class="evidence-history" aria-label="Historial de versiones anteriores">
+                            <h4>Historial de versiones anteriores</h4>
+                            <div class="evidence-history-list">
+                                <?php foreach ($historicalAffirmations as $historicalAffirmation): ?>
+                                    <article class="evidence-history-row" id="afirmacion-<?= h($historicalAffirmation['id']) ?>">
+                                        <strong class="evidence-history-version">
+                                            Versión <?= h($historicalAffirmation['version']) ?> · Histórica
+                                        </strong>
+                                        <p class="evidence-history-value"><?= h($historicalAffirmation['valor']) ?></p>
+                                        <div class="evidence-history-meta">
+                                            <span>Dato: <?= h(formattedDate($historicalAffirmation['fecha_del_dato'])) ?></span>
+                                            <span>Consulta: <?= h($historicalAffirmation['fecha_consulta']) ?></span>
+                                            <span>
+                                                Fuente: <?= h($historicalAffirmation['origen']) ?> ·
+                                                <?php $historicalSourceUrl = safeExternalUrl($historicalAffirmation['enlace_o_documento']); ?>
+                                                <?php if ($historicalSourceUrl !== null): ?>
+                                                    <a href="<?= h($historicalSourceUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($historicalAffirmation['enlace_o_documento']) ?></a>
+                                                <?php else: ?>
+                                                    <?= h($historicalAffirmation['enlace_o_documento']) ?>
+                                                <?php endif; ?>
+                                            </span>
+                                        </div>
+                                    </article>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
                     <?php endif; ?>
                 </article>
             <?php endforeach; ?>

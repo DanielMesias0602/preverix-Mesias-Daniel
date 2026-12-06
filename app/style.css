@@ -681,6 +681,21 @@ textarea:focus {
     background: #f8faf9;
 }
 
+.sources-table {
+    font-size: 0.88rem;
+}
+
+.sources-table th,
+.sources-table td {
+    padding: 8px 10px;
+}
+
+.sources-table .source-url-cell,
+.sources-table .source-url-cell a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
 .badge {
     display: inline-flex;
     align-items: center;
@@ -728,6 +743,47 @@ textarea:focus {
     grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.8fr);
     gap: 1.25rem;
     align-items: start;
+}
+
+.evidence-form-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.evidence-form-card {
+    height: 100%;
+    padding: 1rem;
+}
+
+.evidence-form-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.evidence-form-fields .field {
+    gap: 0.25rem;
+}
+
+.evidence-form-fields .field label {
+    font-size: 0.77rem;
+    line-height: 1.3;
+}
+
+.evidence-form-fields .field-full {
+    grid-column: 1 / -1;
+}
+
+.evidence-form-fields input,
+.evidence-form-fields select {
+    min-height: 38px;
+    padding: 0.45rem 0.55rem;
+}
+
+.evidence-form-fields textarea {
+    min-height: 82px;
+    padding: 0.45rem 0.55rem;
 }
 
 .detail-selectors {
@@ -865,11 +921,59 @@ textarea:focus {
     background: #fffdf7;
 }
 
+.evidence-claim-list {
+    display: grid;
+    gap: 12px;
+}
+
+.evidence-claim-card {
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.evidence-claim-card:last-child {
+    border-bottom: 1px solid var(--line);
+}
+
 .claim-topline {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
+}
+
+.evidence-claim-topline {
+    align-items: center;
+    gap: 12px;
+}
+
+.evidence-claim-heading {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.evidence-claim-heading h3 {
+    margin: 0 0 0.25rem;
+    overflow-wrap: anywhere;
+}
+
+.claim-version-meta,
+.claim-statuses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.claim-version-meta {
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.claim-statuses {
+    flex: 0 1 auto;
+    justify-content: flex-end;
+    gap: 6px;
 }
 
 .claim-card h3 {
@@ -879,6 +983,157 @@ textarea:focus {
 .claim-value {
     margin: 0.5rem 0;
     white-space: pre-wrap;
+}
+
+.evidence-claim-card .claim-value {
+    margin: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.evidence-traceability {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 12px;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+.evidence-traceability-item {
+    min-width: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.evidence-source-item {
+    flex: 1 1 300px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.evidence-source-item a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.evidence-history {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-left: 2px solid #94a3b8;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+.evidence-history h4 {
+    margin: 0 0 0.45rem;
+    color: var(--basalt);
+    font-size: 0.84rem;
+}
+
+.evidence-history-list {
+    display: grid;
+    gap: 8px;
+}
+
+.evidence-history-row {
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.evidence-history-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.evidence-history-version {
+    color: var(--basalt);
+    font-size: 0.78rem;
+}
+
+.evidence-history-value {
+    margin: 0.2rem 0 0.3rem;
+    overflow-wrap: anywhere;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+}
+
+.evidence-history-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: var(--muted);
+    font-size: 0.74rem;
+    line-height: 1.4;
+}
+
+.evidence-history-meta span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.claim-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.claim-actions > .notice {
+    flex: 1 0 100%;
+    margin: 0;
+}
+
+.claim-actions details {
+    min-width: 0;
+}
+
+.claim-actions summary {
+    min-height: 34px;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--basalt);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.claim-evidence-action summary {
+    background: #f8faf9;
+}
+
+.claim-correction > summary {
+    border-color: #b8d0c7;
+    background: var(--soft-green);
+}
+
+.claim-evidence-action p {
+    margin: 0.5rem 0 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.claim-actions .version-form {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+}
+
+.claim-actions .claim-correction[open] {
+    flex: 1 0 100%;
+    padding-top: 0.65rem;
+    border-top: 1px dashed var(--line);
+}
+
+.claim-actions .claim-correction[open] form {
+    margin-top: 0.65rem;
 }
 
 .claim-meta {
@@ -1057,6 +1312,18 @@ textarea:focus {
         grid-template-columns: 1fr;
     }
 
+    .evidence-form-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .evidence-form-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .evidence-form-fields .field-full {
+        grid-column: auto;
+    }
+
     .detail-selectors {
         grid-template-columns: 1fr;
     }
@@ -1151,6 +1418,16 @@ textarea:focus {
     .claim-topline {
         flex-direction: column;
         gap: 0.5rem;
+    }
+
+    .claim-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .claim-actions > .notice,
+    .claim-actions .claim-correction[open] {
+        grid-column: 1 / -1;
     }
 
     .filter-bar {
