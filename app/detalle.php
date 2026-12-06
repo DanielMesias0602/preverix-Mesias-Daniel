@@ -222,56 +222,63 @@ require __DIR__ . '/header.php';
         <?php if ($affirmationsByAttribute === []): ?>
             <div class="panel empty-state">Este registro aún no tiene afirmaciones asociadas.</div>
         <?php else: ?>
-            <div class="stack">
+            <div class="stack detail-attribute-list">
                 <?php foreach ($affirmationsByAttribute as $attribute => $versions): ?>
-                    <article class="panel detail-attribute">
-                        <h3><?= h($attribute) ?></h3>
+                    <div class="detail-attribute">
                         <?php foreach ($versions as $affirmation): ?>
                             <?php $isHistorical = (int) $affirmation['es_historico'] === 1; ?>
-                            <div class="detail-version <?= h($isHistorical ? 'is-historical' : 'is-current') ?>">
+                            <article class="panel detail-version <?= h($isHistorical ? 'is-historical' : 'is-current') ?>">
                                 <div class="detail-version-heading">
-                                    <strong>Versión <?= h($affirmation['version']) ?></strong>
-                                    <span class="badge <?= h($isHistorical ? 'badge-muted' : 'badge-positive') ?>">
-                                        <?= h($isHistorical ? 'Histórica' : 'Versión actual') ?>
-                                    </span>
-                                    <?php if ($affirmation['afirmacion_anterior_id'] !== null): ?>
-                                        <span class="muted">
-                                            Anterior: versión <?= h($affirmation['version_anterior'] ?? '—') ?>
-                                            (<?= h($affirmation['afirmacion_anterior_id']) ?>)
+                                    <div class="detail-version-title">
+                                        <h3><?= h($attribute) ?></h3>
+                                        <strong>Versión <?= h($affirmation['version']) ?></strong>
+                                        <span class="badge <?= h($isHistorical ? 'badge-muted' : 'badge-positive') ?>">
+                                            <?= h($isHistorical ? 'Histórica' : 'Versión actual') ?>
                                         </span>
+                                        <?php if ($affirmation['afirmacion_anterior_id'] !== null): ?>
+                                            <span class="muted">
+                                                Anterior: versión <?= h($affirmation['version_anterior'] ?? '—') ?>
+                                                (<?= h($affirmation['afirmacion_anterior_id']) ?>)
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php if (!$isHistorical): ?>
+                                        <a class="button secondary detail-version-action" href="evidencia.php?corregir=<?= h($affirmation['id']) ?>#correccion-<?= h($affirmation['id']) ?>">
+                                            Corregir en P4
+                                        </a>
                                     <?php endif; ?>
                                 </div>
-                                <p><?= h($affirmation['valor']) ?></p>
-                                <details>
+                                <p class="detail-version-value"><?= h($affirmation['valor']) ?></p>
+                                <details class="detail-version-source">
                                     <summary>Ver contenido de respaldo</summary>
                                     <p><?= h($affirmation['contenido']) ?></p>
                                 </details>
-                                <div class="claim-meta">
-                                    <span class="<?= h(statusClass($affirmation['estado_evidencia'])) ?>"><?= h($affirmation['estado_evidencia']) ?></span>
-                                    <span class="<?= h(statusClass($affirmation['estado_vigencia'])) ?>"><?= h($affirmation['estado_vigencia']) ?></span>
-                                    <span>Dato: <?= h(formattedDate($affirmation['fecha_del_dato'])) ?></span>
-                                    <span>Consulta: <?= h($affirmation['fecha_consulta']) ?></span>
+                                <div class="claim-traceability">
+                                    <div class="claim-meta">
+                                        <span class="<?= h(statusClass($affirmation['estado_evidencia'])) ?>"><?= h($affirmation['estado_evidencia']) ?></span>
+                                        <span class="<?= h(statusClass($affirmation['estado_vigencia'])) ?>"><?= h($affirmation['estado_vigencia']) ?></span>
+                                        <span>Dato: <?= h(formattedDate($affirmation['fecha_del_dato'])) ?></span>
+                                        <span>Consulta: <?= h($affirmation['fecha_consulta']) ?></span>
+                                    </div>
+                                    <p class="claim-source">
+                                        <?php if (str_starts_with((string) $affirmation['fuente_codigo'], 'DEMO-')): ?>
+                                            <span class="badge badge-demo">Simulado</span>
+                                        <?php endif; ?>
+                                        <span class="claim-source-code"><?= h($affirmation['fuente_codigo'] ?: $affirmation['origen']) ?></span>
+                                        <span class="claim-source-separator" aria-hidden="true">|</span>
+                                        <span class="claim-source-title">
+                                            <?php $sourceUrl = safeExternalUrl($affirmation['enlace_o_documento']); ?>
+                                            <?php if ($sourceUrl !== null): ?>
+                                                <a href="<?= h($sourceUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($affirmation['enlace_o_documento']) ?></a>
+                                            <?php else: ?>
+                                                <?= h($affirmation['enlace_o_documento']) ?>
+                                            <?php endif; ?>
+                                        </span>
+                                    </p>
                                 </div>
-                                <p class="claim-source">
-                                    <?php if (str_starts_with((string) $affirmation['fuente_codigo'], 'DEMO-')): ?>
-                                        <span class="badge badge-demo">Simulado</span>
-                                    <?php endif; ?>
-                                    <?= h($affirmation['origen']) ?> ·
-                                    <?php $sourceUrl = safeExternalUrl($affirmation['enlace_o_documento']); ?>
-                                    <?php if ($sourceUrl !== null): ?>
-                                        <a href="<?= h($sourceUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($affirmation['enlace_o_documento']) ?></a>
-                                    <?php else: ?>
-                                        <?= h($affirmation['enlace_o_documento']) ?>
-                                    <?php endif; ?>
-                                </p>
-                                <?php if (!$isHistorical): ?>
-                                    <a class="button secondary" href="evidencia.php?corregir=<?= h($affirmation['id']) ?>#correccion-<?= h($affirmation['id']) ?>">
-                                        Corregir en P4
-                                    </a>
-                                <?php endif; ?>
-                            </div>
+                            </article>
                         <?php endforeach; ?>
-                    </article>
+                    </div>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>

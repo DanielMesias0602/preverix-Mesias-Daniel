@@ -24,12 +24,22 @@ try {
 
 $expedition = null;
 $coverage = [];
+$formAction = '';
 
 if ($pdo instanceof PDO && $_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         verifyCsrfToken();
+        $formAction = (string) ($_POST['form_action'] ?? '');
 
-        if (($_POST['form_action'] ?? '') !== 'run_audit') {
+        if ($formAction === 'clear_rejections') {
+            $deleteStatement = $pdo->prepare('DELETE FROM bitacora_rechazo');
+            $deleteStatement->execute();
+
+            setFlash('success', 'Bitácora de rechazos vaciada.');
+            redirectTo('auditoria.php');
+        }
+
+        if ($formAction !== 'run_audit') {
             throw new ValidationException('La acción solicitada no es válida.');
         }
 
@@ -90,9 +100,11 @@ if ($pdo instanceof PDO && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        error_log('PREVERIX audit failed: ' . $exception->getCode());
+        error_log('PREVERIX ' . ($formAction === 'clear_rejections' ? 'rejection log clear' : 'audit') . ' failed: ' . $exception->getCode());
         http_response_code(500);
-        $errorMessage = 'No se pudo completar la auditoría. No se actualizaron los indicadores.';
+        $errorMessage = $formAction === 'clear_rejections'
+            ? 'No se pudo vaciar la bitácora de rechazos.'
+            : 'No se pudo completar la auditoría. No se actualizaron los indicadores.';
     }
 }
 
@@ -347,6 +359,13 @@ require __DIR__ . '/header.php';
             <h2>Bitácora de rechazos</h2>
             <p>Se guardan el motivo y los nombres de campos recibidos, no los valores que pudieran contener datos personales.</p>
         </div>
+        <?php if ($pdo instanceof PDO): ?>
+            <form method="post" action="auditoria.php" onsubmit="return confirm('¿Vaciar la bitácora de rechazos?');">
+                <input type="hidden" name="form_action" value="clear_rejections">
+                <input type="hidden" name="csrf_token" value="<?= h(csrfToken()) ?>">
+                <button type="submit" class="secondary">Borrar rechazos</button>
+            </form>
+        <?php endif; ?>
     </div>
     <?php
     $rejections = [];

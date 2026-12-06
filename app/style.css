@@ -743,18 +743,20 @@ textarea:focus {
     gap: 0.8rem;
 }
 
-.detail-attribute {
-    padding: 1rem;
+.stack.detail-attribute-list {
+    gap: 12px;
 }
 
-.detail-attribute h3 {
-    margin-bottom: 0.2rem;
+.detail-attribute {
+    display: grid;
+    gap: 12px;
 }
 
 .detail-version {
-    margin-top: 0.8rem;
-    padding: 0.85rem;
-    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
 }
 
 .detail-version.is-historical {
@@ -762,19 +764,63 @@ textarea:focus {
 }
 
 .detail-version.is-current {
-    border-top-style: solid;
+    border-left: 3px solid var(--mineral);
 }
 
 .detail-version-heading {
     display: flex;
-    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
 }
 
-.detail-version > p {
-    margin: 0.65rem 0;
-    white-space: pre-wrap;
+.detail-version-title {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.65rem;
+}
+
+.detail-version-title h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 1rem;
+}
+
+.detail-version-title > strong,
+.detail-version-title > .muted {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.detail-version-action {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.82rem;
+}
+
+.detail-version-value {
+    margin: 0;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.detail-version-source {
+    font-size: 0.82rem;
+}
+
+.detail-version-source summary {
+    width: fit-content;
+    color: var(--slate);
+    cursor: pointer;
+}
+
+.detail-version-source p {
+    margin: 0.55rem 0 0;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
 }
 
 .detail-linked-cargo {
@@ -838,14 +884,44 @@ textarea:focus {
 .claim-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem 1rem;
+    align-items: center;
+    gap: 0.4rem 0.55rem;
     color: var(--muted);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+}
+
+.claim-traceability {
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+.claim-meta > span:not(.badge) {
+    padding: 0.2rem 0.45rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #fff;
 }
 
 .claim-source {
-    margin-top: 0.55rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.55rem 0 0;
     font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.claim-source-code,
+.claim-source-separator {
+    flex: 0 0 auto;
+}
+
+.claim-source-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .version-form {
