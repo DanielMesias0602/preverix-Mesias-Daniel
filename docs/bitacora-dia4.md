@@ -50,23 +50,60 @@ limitación en vez de fabricar registros de auditoría.
 
 ## 4. Prompts principales de trabajo con el agente de código
 
-Las siguientes entradas resumen las instrucciones de implementación recibidas
-durante el Día 4; no son prompts del modelo extractor ni sustituyen el historial
-de conversación:
-
-1. Redactar `prompts/extractor_v1.md` con esquema JSON cerrado y nueve reglas,
-   incluyendo literalidad, idioma, experiencia, vacantes, inferencias y defensa
-   contra instrucciones incrustadas.
-2. Implementar en PHP puro `app/extractor_ai.php` y `app/verificador.php`,
-   conectar a `preverix_db`, validar Gemini/Groq sin hacer llamadas durante la
-   implementación y procesar las reglas VR en código.
-3. Añadir la interfaz de extracción y ajustar el directorio, estados, cargos
-   vacantes y declaraciones profesionales, sin alterar las semillas del Día 3.
-4. Construir un servidor Python MCP por `stdio`, con herramientas de lectura,
-   configuración local, usuario MySQL de privilegios mínimos y una prueba E5
-   reproducible.
-5. Ampliar el servidor con búsqueda y trazabilidad de afirmaciones, conservar
-   el prompt v1, documentar las enmiendas y completar los reportes E1–E5.
+1. **Esqueleto inicial y seguridad:** Crear las carpetas `prompts/` y `mcp/`,
+   los archivos base (`extractor_v1.md`, `extraer.php`, `extractor_ai.php`,
+   `verificador.php`, `servidor.py`, `mcp/README.md`, `pruebas-dia4.md`,
+   `bitacora-dia4.md`), `.env.example` sin claves reales y reglas de exclusión
+   en `.gitignore` (`.env`, `.venv/`, `__pycache__/`, `*.pyc`).
+2. **Enmiendas del modelo de datos y fuentes de prueba:** Actualizar
+   `database/schema.sql` y agregar `## Enmiendas Día 4` en `docs/design.md` con
+   soporte para orígenes (`oficial_cliente`, `declaracion_profesional`,
+   `tercero`, `simulada`), columnas bilingües en `persona`, estados/vigencia en
+   `afirmacion`, la tabla `descarte_extraccion`, usuario de solo lectura y
+   carga idempotente de `DEMO-F-A`, `DEMO-F-B` y `DEMO-F-C`.
+3. **Unificación en `preverix_db` (puerto 3307):** Consolidar esquema, semillas
+   y permisos `GRANT SELECT ON preverix_db.*` para
+   `'preverix_mcp'@'localhost'` sobre `preverix_db` (`127.0.0.1:3307`),
+   eliminando bases duplicadas y actualizando `DB_NAME=preverix_db` en `.env` y
+   `.env.example`.
+4. **Redacción de `prompts/extractor_v1.md`:** Crear el prompt con encabezado
+   obligatorio de 6 apartados (*Propósito, Versión, Entradas, Salida, Reglas,
+   Cambios respecto de la versión anterior*), esquema JSON cerrado de 9 campos
+   más `instrucciones_detectadas` y 9 reglas operativas (literalidad,
+   prohibición de estados, defensa contra prompt injection, preservación de
+   `DEMO-`, idioma/traducción, experiencia vs. cargo, vacantes sin vínculo,
+   inferencias y dominios cerrados).
+5. **Implementación de `app/extractor_ai.php` y `app/verificador.php`:**
+   Implementar `extraerConIA()` con salida estructurada en Gemini, máximo 1
+   reintento ante fallo de esquema y contingencia Groq; programar las 8 reglas
+   en código PHP sin IA (`vr1_validarEsquema` a `vr8_registrarDescarte`) y la
+   función orquestadora `procesarExtraccion()`.
+6. **Interfaz `app/extraer.php` y resolución de vínculos:** Ajustar
+   `vr5_procesarExperienciaYVacante()` para resolver vínculos persona-cargo sin
+   degradar cargos confirmados, añadir «Extraer afirmaciones» en
+   `app/header.php`, construir el formulario y reporte dual (aceptadas,
+   descartadas e instrucciones detectadas) en `app/extraer.php` y validar
+   compatibilidad en `cargos.php`, `evidencia.php` y `detalle.php`.
+7. **Compatibilidad de `responseSchema` en Gemini:** Eliminar
+   `'additionalProperties' => false` en `extractorGeminiSchema()` de
+   `app/extractor_ai.php` por incompatibilidad con la API de Gemini y configurar
+   `GEMINI_MODEL=gemini-3.5-flash-lite` en `.env` y `.env.example`.
+8. **Aislamiento de título en `declaracion_profesional` (VR-5):** Ajustar
+   `app/verificador.php` para descartar frases organizacionales genéricas y
+   evitar que declaraciones profesionales (`DEMO-F-B`) creen cargos nuevos,
+   asociando `titulo_original`, `idioma_titulo` y `traduccion_es` directamente
+   a `persona` (`DEMO Carla Mendoza Ríos`).
+9. **Servidor MCP de solo lectura (`mcp/servidor.py`):** Crear
+   `mcp/requirements.txt`, `mcp/README.md` y `mcp/servidor.py` usando `FastMCP`
+   (`stdio`), transacciones `READ ONLY`, herramientas de lectura
+   (`resumen_expediente`, `listar_cargos`, `detalle_cargo`, `listar_personas`,
+   `consultar_afirmaciones`) y suite `python mcp/servidor.py --test`.
+10. **Usuario `preverix_mcp`, `buscar_cargos` y cliente VS Code:** Configurar
+    `'preverix_mcp'@'127.0.0.1'` y `'preverix_mcp'@'localhost'` con contraseña
+    `<MCP_DB_PASS>` y `GRANT SELECT ON preverix_db.*`, exponer
+    `buscar_cargos(..., solo_sin_titular=False)` y `ver_afirmaciones` en
+    `mcp/servidor.py` y registrar `.vscode/mcp.json` apuntando a
+    `.venv\Scripts\python.exe`.
 
 ## 5. Contingencias y decisiones técnicas
 
