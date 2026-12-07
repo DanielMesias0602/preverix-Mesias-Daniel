@@ -55,6 +55,9 @@ CREATE TABLE persona (
     identificador VARCHAR(100) NOT NULL,
     es_simulada TINYINT(1) NOT NULL DEFAULT 0,
     fuente_oficial TINYINT(1) NOT NULL DEFAULT 0,
+    titulo_original VARCHAR(500) NULL,
+    idioma_titulo VARCHAR(20) NULL,
+    traduccion_es VARCHAR(500) NULL,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT chk_persona_identificador_simulado
@@ -84,9 +87,20 @@ CREATE TABLE fuente (
     enlace_o_documento TEXT NOT NULL,
     origen VARCHAR(100) NOT NULL,
     fecha_consulta DATETIME NOT NULL,
+    fecha_dato DATE NULL,
     fecha_del_dato DATE NULL,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    UNIQUE KEY uq_fuente_codigo (codigo),
+    CONSTRAINT chk_fuente_origen
+        CHECK (origen IN (
+            'oficial_cliente',
+            'declaracion_profesional',
+            'tercero',
+            'simulada',
+            'oficial_empresa',
+            'reporte_corporativo'
+        )),
     CONSTRAINT chk_fuente_codigo_simulada
         CHECK (origen <> 'simulada' OR (codigo IS NOT NULL AND codigo LIKE 'DEMO-%'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -103,6 +117,8 @@ CREATE TABLE afirmacion (
     estado_evidencia ENUM(
         'Corroborado por fuentes independientes',
         'Confirmado por fuente oficial',
+        'Confirmado por el cliente',
+        'Declarado por el profesional',
         'Reportado por tercero',
         'Pendiente o en conflicto',
         'Sugerido por PREVERIX',
@@ -114,6 +130,7 @@ CREATE TABLE afirmacion (
         'Vigencia pendiente',
         'Vencido'
     ) NOT NULL,
+    vigencia ENUM('pendiente', 'vigente', 'historica') NOT NULL DEFAULT 'pendiente',
     es_sugerida_por_preverix TINYINT(1) NOT NULL DEFAULT 0,
     version INT NOT NULL DEFAULT 1,
     es_historico TINYINT(1) NOT NULL DEFAULT 0,
@@ -131,6 +148,23 @@ CREATE TABLE afirmacion (
         ON DELETE RESTRICT,
     CONSTRAINT fk_afirmacion_anterior
         FOREIGN KEY (afirmacion_anterior_id) REFERENCES afirmacion (id)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE descarte_extraccion (
+    id INT NOT NULL AUTO_INCREMENT,
+    fuente_id INT NOT NULL,
+    sujeto_tipo VARCHAR(50) NOT NULL,
+    sujeto VARCHAR(255) NOT NULL,
+    atributo VARCHAR(255) NOT NULL,
+    valor TEXT NOT NULL,
+    texto_literal TEXT NOT NULL,
+    regla_vr VARCHAR(100) NOT NULL,
+    motivo TEXT NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_descarte_extraccion_fuente
+        FOREIGN KEY (fuente_id) REFERENCES fuente (id)
         ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

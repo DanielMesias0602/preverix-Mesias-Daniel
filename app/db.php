@@ -5,6 +5,18 @@ declare(strict_types=1);
 const ESTADOS_EVIDENCIA = [
     'Corroborado por fuentes independientes',
     'Confirmado por fuente oficial',
+    'Confirmado por el cliente',
+    'Declarado por el profesional',
+    'Reportado por tercero',
+    'Pendiente o en conflicto',
+    'Sugerido por PREVERIX',
+    'Sin evidencia',
+    'Descartado',
+];
+
+const ESTADOS_EVIDENCIA_CARGO = [
+    'Corroborado por fuentes independientes',
+    'Confirmado por fuente oficial',
     'Reportado por tercero',
     'Pendiente o en conflicto',
     'Sugerido por PREVERIX',
@@ -19,11 +31,12 @@ const ESTADOS_VIGENCIA = [
 ];
 
 const ORIGENES_FUENTE = [
+    'oficial_cliente',
+    'declaracion_profesional',
+    'tercero',
+    'simulada',
     'oficial_empresa',
     'reporte_corporativo',
-    'tercero',
-    'republicacion',
-    'simulada',
 ];
 
 const FAMILIAS_FUNCIONALES = [
@@ -292,7 +305,7 @@ function createSimulatedCargo(PDO $pdo, array $data): int
         || strlen($language) > 20
         || !in_array($family, FAMILIAS_FUNCIONALES, true)
         || !in_array($level, NIVELES_CARGO, true)
-        || !in_array($evidence, ESTADOS_EVIDENCIA, true)
+        || !in_array($evidence, ESTADOS_EVIDENCIA_CARGO, true)
         || !in_array($validity, ESTADOS_VIGENCIA, true)
     ) {
         rejectAttempt($pdo, 'cargo', $payload, 'Completa el cargo con valores válidos.');

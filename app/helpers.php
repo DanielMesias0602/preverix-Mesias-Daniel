@@ -129,7 +129,7 @@ function statusClass(string $status): string
         return 'badge badge-suggested';
     }
 
-    if (in_array($status, ['Vigente', 'Confirmado por fuente oficial'], true)) {
+    if (in_array($status, ['Vigente', 'Confirmado por fuente oficial', 'Confirmado por el cliente'], true)) {
         return 'badge badge-positive';
     }
 

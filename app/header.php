@@ -18,6 +18,7 @@ $navigation = [
     'cargos.php' => ['cargos', 'P2 · Directorio'],
     'detalle.php' => ['detalle', 'P3 · Detalle con evidencia'],
     'evidencia.php' => ['evidencia', 'P4 · Registrar o corregir'],
+    'extraer.php' => ['extraer', 'Extraer afirmaciones'],
     'auditoria.php' => ['auditoria', 'Auditoría'],
 ];
 

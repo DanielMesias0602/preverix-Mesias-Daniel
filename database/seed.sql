@@ -39,6 +39,8 @@ INSERT INTO fuente (
     (5, 'DEMO-FNT-02', 'DEMO-FNT-02 | Directorio simulado de Abastecimiento, Licitaciones y Contratos Mineros', 'simulada', '2026-12-06 12:20:00', '2026-11-25'),
     (6, 'DEMO-FNT-03', 'DEMO-FNT-03 | Matriz simulada de responsables técnicos de Relaves, Espesadores e Hidrometalurgia', 'simulada', '2026-12-06 12:20:00', '2026-12-01');
 
+UPDATE fuente SET fecha_dato = fecha_del_dato;
+
 INSERT INTO cargo (
     id,
     codigo,
@@ -261,6 +263,13 @@ INSERT INTO afirmacion (
         'Afirmación inferida y explícitamente simulada para probar el estado Sugerido por PREVERIX.',
         'Sugerido por PREVERIX', 'Vigente', 1, 1, 0, NULL
     );
+
+UPDATE afirmacion
+SET vigencia = CASE estado_vigencia
+    WHEN 'Vigente' THEN 'vigente'
+    WHEN 'Vencido' THEN 'historica'
+    ELSE 'pendiente'
+END;
 
 INSERT INTO expediente (
     id,

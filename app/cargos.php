@@ -42,7 +42,7 @@ if (!in_array($nivelFilter, NIVELES_CARGO, true)) {
     $nivelFilter = '';
 }
 
-if (!in_array($evidenceFilter, ESTADOS_EVIDENCIA, true)) {
+if (!in_array($evidenceFilter, ESTADOS_EVIDENCIA_CARGO, true)) {
     $evidenceFilter = '';
 }
 
@@ -158,7 +158,11 @@ if ($pdo instanceof PDO) {
     }
 
     $personStatement = $pdo->prepare(
-        'SELECT p.id, p.identificador, p.es_simulada, v.tipo_autoridad,
+        'SELECT p.id, p.identificador, p.es_simulada,
+                p.titulo_original AS persona_titulo_original,
+                p.idioma_titulo AS persona_idioma_titulo,
+                p.traduccion_es AS persona_traduccion_es,
+                v.tipo_autoridad,
                 c.id AS cargo_id, c.codigo AS cargo_codigo, c.titulo_original
          FROM persona p
          LEFT JOIN vinculo v ON v.persona_id = p.id
@@ -173,6 +177,9 @@ if ($pdo instanceof PDO) {
                 'id' => $personId,
                 'identificador' => $row['identificador'],
                 'es_simulada' => (int) $row['es_simulada'],
+                'titulo_original' => $row['persona_titulo_original'],
+                'idioma_titulo' => $row['persona_idioma_titulo'],
+                'traduccion_es' => $row['persona_traduccion_es'],
                 'cargos' => [],
             ];
         }
@@ -232,7 +239,7 @@ require __DIR__ . '/header.php';
             <label for="estado_evidencia">Estado de evidencia</label>
             <select id="estado_evidencia" name="estado_evidencia">
                 <option value="">Todos</option>
-                <?php foreach (ESTADOS_EVIDENCIA as $state): ?>
+                <?php foreach (ESTADOS_EVIDENCIA_CARGO as $state): ?>
                     <option value="<?= h($state) ?>" <?= h($evidenceFilter === $state ? 'selected' : '') ?>><?= h($state) ?></option>
                 <?php endforeach; ?>
             </select>
@@ -328,6 +335,12 @@ require __DIR__ . '/header.php';
                             <?php if (str_starts_with($person['identificador'], 'DEMO-')): ?>
                                 <span class="badge badge-demo">Simulado</span>
                             <?php endif; ?>
+                            <?php if ($person['titulo_original'] !== null): ?>
+                                <div class="muted small">
+                                    <?= h($person['titulo_original']) ?> (<?= h($person['idioma_titulo']) ?>)
+                                    · <?= h($person['traduccion_es'] ?: 'Sin traducción') ?>
+                                </div>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <?php if ($person['cargos'] === []): ?>
@@ -400,7 +413,7 @@ require __DIR__ . '/header.php';
                 <div class="field">
                     <label for="estado_evidencia">Estado de evidencia</label>
                     <select id="estado_evidencia" name="estado_evidencia" required>
-                        <?php foreach (ESTADOS_EVIDENCIA as $state): ?>
+                        <?php foreach (ESTADOS_EVIDENCIA_CARGO as $state): ?>
                             <option value="<?= h($state) ?>"><?= h($state) ?></option>
                         <?php endforeach; ?>
                     </select>

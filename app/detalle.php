@@ -51,7 +51,8 @@ if ($pdo instanceof PDO) {
                     ? 'SELECT id, codigo, es_simulado, titulo_original, idioma_titulo, titulo_traduccion,
                               familia_funcional, nivel, estado_evidencia, estado_vigencia
                        FROM cargo WHERE id = :id'
-                    : 'SELECT id, identificador, es_simulada FROM persona WHERE id = :id',
+                    : 'SELECT id, identificador, es_simulada, titulo_original, idioma_titulo, traduccion_es
+                       FROM persona WHERE id = :id',
             );
             $recordStatement->execute(['id' => $selectedId]);
             $record = $recordStatement->fetch() ?: null;
@@ -185,6 +186,16 @@ require __DIR__ . '/header.php';
                     <dt>Identificador</dt>
                     <dd><?= h($record['identificador']) ?></dd>
                 </div>
+                <?php if ($record['titulo_original'] !== null): ?>
+                    <div class="fact">
+                        <dt>Título original declarado</dt>
+                        <dd><?= h($record['titulo_original']) ?> (<?= h($record['idioma_titulo']) ?>)</dd>
+                    </div>
+                    <div class="fact">
+                        <dt>Traducción al español</dt>
+                        <dd><?= h($record['traduccion_es'] ?: 'Sin traducción') ?></dd>
+                    </div>
+                <?php endif; ?>
                 <div class="fact">
                     <dt>Vínculos con cargos</dt>
                     <dd>

@@ -145,11 +145,15 @@ if ($pdo instanceof PDO) {
 
     $where = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
     $statement = $pdo->prepare(
-        "SELECT a.*, f.codigo AS fuente_codigo, f.enlace_o_documento, f.origen,
+        "SELECT a.*, p.titulo_original AS persona_titulo_original,
+                p.idioma_titulo AS persona_idioma_titulo,
+                p.traduccion_es AS persona_traduccion_es,
+                f.codigo AS fuente_codigo, f.enlace_o_documento, f.origen,
                 f.fecha_consulta, f.fecha_del_dato,
                 anterior.version AS version_anterior
          FROM afirmacion a
          JOIN fuente f ON f.id = a.fuente_id
+         LEFT JOIN persona p ON p.id = a.persona_id
          LEFT JOIN afirmacion anterior ON anterior.id = a.afirmacion_anterior_id
          $where
          ORDER BY a.sujeto, a.atributo, a.version DESC, a.id DESC",
@@ -400,6 +404,13 @@ require __DIR__ . '/header.php';
                         </div>
                     </div>
                     <p class="claim-value"><?= h($affirmation['valor']) ?></p>
+                    <?php if ($affirmation['atributo'] === 'titulo' && $affirmation['persona_titulo_original'] !== null): ?>
+                        <p class="muted small">
+                            Título original: <?= h($affirmation['persona_titulo_original']) ?>
+                            (<?= h($affirmation['persona_idioma_titulo']) ?>) ·
+                            Traducción al español: <?= h($affirmation['persona_traduccion_es'] ?: 'Sin traducción') ?>
+                        </p>
+                    <?php endif; ?>
                     <div class="evidence-traceability">
                         <span class="evidence-traceability-item">Consulta: <?= h($affirmation['fecha_consulta']) ?></span>
                         <span class="evidence-traceability-item">Dato: <?= h(formattedDate($affirmation['fecha_del_dato'])) ?></span>
