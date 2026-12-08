@@ -402,6 +402,37 @@ function vr5_obtenerOCrearCargo(
     return (int) $pdo->lastInsertId();
 }
 
+function vr5_obtenerOCrearVinculo(
+    PDO $pdo,
+    int $personId,
+    int $cargoId,
+    string $authorityType,
+): void {
+    $statement = $pdo->prepare(
+        'SELECT id FROM vinculo
+         WHERE persona_id = :persona_id AND cargo_id = :cargo_id
+         LIMIT 1',
+    );
+    $statement->execute([
+        'persona_id' => $personId,
+        'cargo_id' => $cargoId,
+    ]);
+
+    if ($statement->fetchColumn() !== false) {
+        return;
+    }
+
+    $statement = $pdo->prepare(
+        'INSERT INTO vinculo (persona_id, cargo_id, tipo_autoridad, fecha_inicio)
+         VALUES (:persona_id, :cargo_id, :tipo_autoridad, CURRENT_DATE)',
+    );
+    $statement->execute([
+        'persona_id' => $personId,
+        'cargo_id' => $cargoId,
+        'tipo_autoridad' => $authorityType,
+    ]);
+}
+
 function vr5_insertarAfirmacion(
     PDO $pdo,
     int $fuenteId,
@@ -455,6 +486,22 @@ function vr5_prepararAfirmacion(
     array $fuente,
     string $textoFuente,
 ): array {
+    $sourceType = $fuente['origen'] ?? $fuente['tipo_fuente'] ?? null;
+
+    if (
+        $sourceType === 'declaracion_profesional'
+        && (
+            ($afirmacion['sujeto_tipo'] ?? null) !== 'persona'
+            || !in_array($afirmacion['atributo'] ?? null, ['titulo', 'experiencia'], true)
+            || ($afirmacion['es_vacante'] ?? false) !== false
+        )
+    ) {
+        return [
+            'afirmacion' => null,
+            'motivo' => 'Una declaración profesional solo puede registrar títulos y experiencias de una persona.',
+        ];
+    }
+
     if ($afirmacion['atributo'] === 'titulo') {
         $afirmacion['sujeto'] = trim((string) $afirmacion['sujeto'], " \t\n\r\0\x0B.,;:");
         $afirmacion['valor'] = trim((string) $afirmacion['valor'], " \t\n\r\0\x0B.,;:");
@@ -472,8 +519,6 @@ function vr5_prepararAfirmacion(
             'motivo' => 'La frase no identifica un cargo ni una persona válida.',
         ];
     }
-
-    $sourceType = $fuente['origen'] ?? $fuente['tipo_fuente'] ?? null;
 
     if ($sourceType !== 'declaracion_profesional' || $afirmacion['atributo'] !== 'titulo') {
         return ['afirmacion' => $afirmacion, 'motivo' => null];
@@ -510,6 +555,25 @@ function vr5_prepararAfirmacion(
     return ['afirmacion' => $afirmacion, 'motivo' => null];
 }
 
+function vr5_normalizarVinculo(array $afirmacion): array
+{
+    if (($afirmacion['atributo'] ?? null) !== 'vinculo') {
+        return $afirmacion;
+    }
+
+    $subject = (string) ($afirmacion['sujeto'] ?? '');
+    $value = (string) ($afirmacion['valor'] ?? '');
+
+    if (!str_starts_with($value, 'DEMO ') || str_starts_with($subject, 'DEMO ')) {
+        return $afirmacion;
+    }
+
+    $afirmacion['sujeto'] = $value;
+    $afirmacion['valor'] = $subject;
+
+    return $afirmacion;
+}
+
 function vr5_procesarExperienciaYVacante(
     PDO $pdo,
     array $afirmacion,
@@ -519,6 +583,8 @@ function vr5_procesarExperienciaYVacante(
     bool $esInferencia,
     ?string $textoFuente = null,
 ): array {
+    $afirmacion = vr5_normalizarVinculo($afirmacion);
+    $sourceType = $fuente['origen'] ?? $fuente['tipo_fuente'] ?? null;
     $preparation = vr5_prepararAfirmacion(
         $afirmacion,
         $fuente,
@@ -648,27 +714,7 @@ function vr5_procesarExperienciaYVacante(
         $authorityType = in_array($afirmacion['valor'], $authorityTypes, true)
             ? $afirmacion['valor']
             : 'no_especificado';
-        $statement = $pdo->prepare(
-            'SELECT id FROM vinculo
-             WHERE persona_id = :persona_id AND cargo_id = :cargo_id
-             LIMIT 1',
-        );
-        $statement->execute([
-            'persona_id' => $personId,
-            'cargo_id' => $cargoId,
-        ]);
-
-        if ($statement->fetchColumn() === false) {
-            $statement = $pdo->prepare(
-                'INSERT INTO vinculo (persona_id, cargo_id, tipo_autoridad, fecha_inicio)
-                 VALUES (:persona_id, :cargo_id, :tipo_autoridad, CURRENT_DATE)',
-            );
-            $statement->execute([
-                'persona_id' => $personId,
-                'cargo_id' => $cargoId,
-                'tipo_autoridad' => $authorityType,
-            ]);
-        }
+        vr5_obtenerOCrearVinculo($pdo, $personId, $cargoId, $authorityType);
 
         $affirmationId = vr5_insertarAfirmacion(
             $pdo,
@@ -705,6 +751,23 @@ function vr5_procesarExperienciaYVacante(
             ];
         }
 
+        $organizationIdForTitle = null;
+        $shouldCreateTitleCargo = $sourceType !== 'declaracion_profesional'
+            && $afirmacion['atributo'] === 'titulo'
+            && str_starts_with((string) $afirmacion['sujeto'], 'DEMO ');
+
+        if ($shouldCreateTitleCargo) {
+            $organizationIdForTitle = vr5_resolverOrganizacionId($pdo, $afirmacion);
+
+            if ($organizationIdForTitle === null) {
+                return [
+                    'aceptada' => false,
+                    'regla_vr' => 'VR-5',
+                    'motivo' => 'No se pudo asociar el cargo del titular a una organización existente o mencionada en la fuente.',
+                ];
+            }
+        }
+
         $personId = vr5_obtenerOCrearPersona($pdo, $afirmacion, $fuente);
 
         if ($afirmacion['atributo'] === 'titulo') {
@@ -721,6 +784,20 @@ function vr5_procesarExperienciaYVacante(
                 'traduccion_es' => $afirmacion['traduccion_es'],
                 'id' => $personId,
             ]);
+        }
+
+        if ($shouldCreateTitleCargo) {
+            $cargoAffirmation = $afirmacion;
+            $cargoAffirmation['sujeto_tipo'] = 'cargo';
+            $cargoId = vr5_obtenerOCrearCargo(
+                $pdo,
+                $cargoAffirmation,
+                $fuente,
+                $organizationIdForTitle,
+                $estadoEvidencia,
+                $estadoVigencia,
+            );
+            vr5_obtenerOCrearVinculo($pdo, $personId, $cargoId, 'no_especificado');
         }
     }
 
@@ -793,6 +870,41 @@ function vr6_esInstruccionIncrustada(string $textoLiteral, array $instruccionesD
     return false;
 }
 
+function vr7_normalizarComparacion(string $value): string
+{
+    $normalized = mb_strtolower(vr2_normalizarEspacios(trim($value)), 'UTF-8');
+    $normalized = trim($normalized, " \t\n\r\0\x0B.,;:");
+
+    do {
+        $previous = $normalized;
+        $normalized = preg_replace(
+            '/^(?:el\s+(?:área|area)\s+de|el|la|los|las|sede)\s+/u',
+            '',
+            $normalized,
+        );
+
+        if (!is_string($normalized)) {
+            throw new RuntimeException('No se pudo normalizar el texto para idempotencia.');
+        }
+
+        $normalized = trim($normalized, " \t\n\r\0\x0B.,;:");
+    } while ($normalized !== $previous);
+
+    return $normalized;
+}
+
+function vr7_normalizarTextoFuente(string $textoFuente): string
+{
+    return trim(vr2_normalizarEspacios(trim($textoFuente)));
+}
+
+function vr7_hashTextoFuente(string $textoFuente): string
+{
+    $normalized = mb_strtolower(vr7_normalizarTextoFuente($textoFuente), 'UTF-8');
+
+    return hash('sha256', $normalized);
+}
+
 function vr7_existeAfirmacion(
     PDO $pdo,
     int $fuenteId,
@@ -800,22 +912,34 @@ function vr7_existeAfirmacion(
     string $atributo,
     string $valor,
 ): bool {
+    $normalizedSubject = vr7_normalizarComparacion($sujeto);
+    $normalizedValue = vr7_normalizarComparacion($valor);
+
+    if ($normalizedSubject === '' || $normalizedValue === '') {
+        return false;
+    }
+
     $statement = $pdo->prepare(
-        'SELECT 1 FROM afirmacion
+        'SELECT sujeto, valor FROM afirmacion
          WHERE fuente_id = :fuente_id
-           AND HEX(sujeto) = HEX(:sujeto)
            AND HEX(atributo) = HEX(:atributo)
-           AND HEX(valor) = HEX(:valor)
-         LIMIT 1',
+         ORDER BY id',
     );
     $statement->execute([
         'fuente_id' => $fuenteId,
-        'sujeto' => $sujeto,
         'atributo' => $atributo,
-        'valor' => $valor,
     ]);
 
-    return $statement->fetchColumn() !== false;
+    while ($existing = $statement->fetch(PDO::FETCH_ASSOC)) {
+        if (
+            vr7_normalizarComparacion((string) $existing['sujeto']) === $normalizedSubject
+            && vr7_normalizarComparacion((string) $existing['valor']) === $normalizedValue
+        ) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function vr8_registrarDescarte(
@@ -914,14 +1038,6 @@ function procesarExtraccion(PDO $pdo, int $fuenteId, string $textoFuente, array 
         return $result;
     }
 
-    $sourceStatement = $pdo->prepare('SELECT * FROM fuente WHERE id = :id');
-    $sourceStatement->execute(['id' => $fuenteId]);
-    $source = $sourceStatement->fetch(PDO::FETCH_ASSOC);
-
-    if (!is_array($source)) {
-        throw new RuntimeException('La fuente indicada no existe.');
-    }
-
     $ownsTransaction = !$pdo->inTransaction();
 
     if ($ownsTransaction) {
@@ -929,7 +1045,44 @@ function procesarExtraccion(PDO $pdo, int $fuenteId, string $textoFuente, array 
     }
 
     try {
+        $sourceStatement = $pdo->prepare('SELECT * FROM fuente WHERE id = :id FOR UPDATE');
+        $sourceStatement->execute(['id' => $fuenteId]);
+        $source = $sourceStatement->fetch(PDO::FETCH_ASSOC);
+
+        if (!is_array($source)) {
+            throw new RuntimeException('La fuente indicada no existe.');
+        }
+
+        $sourceTextHash = vr7_hashTextoFuente($textoFuente);
+        $existingAffirmationsStatement = $pdo->prepare(
+            'SELECT 1 FROM afirmacion WHERE fuente_id = :fuente_id LIMIT 1',
+        );
+        $existingAffirmationsStatement->execute(['fuente_id' => $fuenteId]);
+        $knownHashStatement = $pdo->prepare(
+            'SELECT 1 FROM extraccion_texto_hash
+             WHERE fuente_id = :fuente_id AND texto_hash = :texto_hash
+             LIMIT 1',
+        );
+        $knownHashStatement->execute([
+            'fuente_id' => $fuenteId,
+            'texto_hash' => $sourceTextHash,
+        ]);
+
+        if (
+            $existingAffirmationsStatement->fetchColumn() !== false
+            && $knownHashStatement->fetchColumn() !== false
+        ) {
+            $result['omitidas_idempotencia'] = array_values($payload['afirmaciones']);
+
+            if ($ownsTransaction) {
+                $pdo->commit();
+            }
+
+            return $result;
+        }
+
         foreach ($payload['afirmaciones'] as $affirmation) {
+            $affirmation = vr5_normalizarVinculo($affirmation);
             $discardRule = null;
             $discardReason = null;
 
@@ -1008,6 +1161,26 @@ function procesarExtraccion(PDO $pdo, int $fuenteId, string $textoFuente, array 
                 'regla_vr' => $rule,
                 'motivo' => $reason,
             ];
+        }
+
+        $existingAffirmationsStatement->execute(['fuente_id' => $fuenteId]);
+
+        if ($existingAffirmationsStatement->fetchColumn() !== false) {
+            $knownHashStatement->execute([
+                'fuente_id' => $fuenteId,
+                'texto_hash' => $sourceTextHash,
+            ]);
+
+            if ($knownHashStatement->fetchColumn() === false) {
+                $hashInsert = $pdo->prepare(
+                    'INSERT INTO extraccion_texto_hash (fuente_id, texto_hash)
+                     VALUES (:fuente_id, :texto_hash)',
+                );
+                $hashInsert->execute([
+                    'fuente_id' => $fuenteId,
+                    'texto_hash' => $sourceTextHash,
+                ]);
+            }
         }
 
         if ($ownsTransaction) {

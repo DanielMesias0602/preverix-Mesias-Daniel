@@ -62,6 +62,12 @@ if ($pdo instanceof PDO && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             throw new ValidationException('El texto fuente supera el máximo permitido de 60 000 bytes.');
         }
 
+        $textoFuente = vr7_normalizarTextoFuente($textoFuente);
+
+        if ($textoFuente === '') {
+            throw new ValidationException('Pega el texto fuente antes de iniciar la extracción.');
+        }
+
         $sourceCheck = $pdo->prepare('SELECT id FROM fuente WHERE id = :id');
         $sourceCheck->execute(['id' => $sourceId]);
 

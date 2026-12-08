@@ -21,6 +21,17 @@ cad_mcp.log
 *.sql.gz
 *.sqlite
 *.db
+*backup*.sql
+*respaldo*.sql
+*.sql~
+
+# Dependencias JavaScript
+node_modules/
+
+# PDFs solo se publican como entregables en docs/
+*.pdf
+!docs/*.pdf
+!docs/**/*.pdf
 
 # Claves y certificados privados
 *.pem

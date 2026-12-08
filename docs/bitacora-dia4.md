@@ -26,7 +26,7 @@ El modelo propone hechos; los estados y vigencias se asignan en PHP.
 | VR-4 | Estado de evidencia y vigencia | [`app/verificador.php`](../app/verificador.php) | `vr4_asignarEstadoYVigencia()` |
 | VR-5 | Resolución de sujeto, experiencia, vacante y sincronización de maestros | [`app/verificador.php`](../app/verificador.php) | `vr5_prepararAfirmacion()`, `vr5_procesarExperienciaYVacante()` y auxiliares `vr5_*` |
 | VR-6 | Detección de afirmación dentro de instrucción incrustada | [`app/verificador.php`](../app/verificador.php) | `vr6_esInstruccionIncrustada()` |
-| VR-7 | Idempotencia por fuente, sujeto, atributo y valor | [`app/verificador.php`](../app/verificador.php) | `vr7_existeAfirmacion()` |
+| VR-7 | Idempotencia por fuente con sujeto/valor normalizados y hash del texto | [`app/verificador.php`](../app/verificador.php) | `vr7_existeAfirmacion()`, `vr7_hashTextoFuente()` |
 | VR-8 | Persistencia de descartes | [`app/verificador.php`](../app/verificador.php) | `vr8_registrarDescarte()` |
 
 `procesarExtraccion()` ejecuta las reglas en el flujo de la aplicación:
@@ -35,6 +35,10 @@ estado/vigencia; comprueba idempotencia; procesa el dominio y registra los
 descartes. La interfaz y el envío al extractor están en
 [`app/extraer.php`](../app/extraer.php) y
 [`app/extractor_ai.php`](../app/extractor_ai.php), respectivamente.
+VR-7 compara sujeto y valor ignorando mayúsculas, espacios y prefijos
+organizativos habituales. Tras una corrida con afirmaciones aceptadas, persiste
+el SHA-256 normalizado del texto en `extraccion_texto_hash`; reenviar ese mismo
+texto para una fuente que ya tiene afirmaciones omite todas las propuestas.
 
 ## 3. Enmiendas de datos
 
@@ -42,7 +46,8 @@ Las enmiendas verificables en [`database/schema.sql`](../database/schema.sql)
 se describen en la sección **Enmienda Día 4** de
 [`docs/design.md`](design.md). Incluyen fechas de dato compatibles con
 `fecha_del_dato`, título/idioma/traducción en `persona`, nuevos estados y
-`vigencia` en `afirmacion`, y la tabla `descarte_extraccion`. Se preservan las
+`vigencia` en `afirmacion`, y las tablas `descarte_extraccion` y
+`extraccion_texto_hash`. Se preservan las
 FK restrictivas y los `CHECK` de prefijo `DEMO-`.
 
 El esquema no contiene una tabla `auditoria`; el detalle MCP informa esa

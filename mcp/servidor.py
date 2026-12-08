@@ -28,6 +28,12 @@ READ_ONLY_ANNOTATIONS = {
     "idempotentHint": True,
     "openWorldHint": False,
 }
+FAMILIAS_FUNCIONALES = ("Compras", "Contratos", "Usuario técnico")
+NIVELES_CARGO = ("Gerencia", "Jefatura/Superintendencia", "Profesional")
+AUDITOR_CIERRE_SIN_VACIOS = (
+    "Sin vacíos detectados en las fuentes registradas; "
+    "esto no prueba que no existan otros cargos"
+)
 
 
 def _read_dotenv() -> dict[str, str]:
@@ -185,6 +191,135 @@ def _cargo_vigencia_sql() -> str:
             ELSE 'historica'
         END
     )"""
+
+
+def auditor_afirmacion_vigente(afirmacion: dict[str, Any]) -> bool:
+    if int(afirmacion.get("es_historico") or 0) == 1:
+        return False
+
+    vigencia = str(afirmacion.get("vigencia") or "").strip().casefold()
+    estado_vigencia = str(afirmacion.get("estado_vigencia") or "").strip().casefold()
+    estados_vigentes = {"vigente", "vigente con evidencia"}
+
+    if vigencia:
+        return vigencia in estados_vigentes and (
+            not estado_vigencia or estado_vigencia in estados_vigentes
+        )
+    return estado_vigencia in estados_vigentes
+
+
+def auditor_clasificar_celda(
+    aplicable: bool, afirmaciones: Sequence[dict[str, Any]]
+) -> str:
+    if not aplicable:
+        return "No aplica"
+
+    afirmaciones_vigentes = [
+        afirmacion
+        for afirmacion in afirmaciones
+        if auditor_afirmacion_vigente(afirmacion)
+        and afirmacion.get("estado_evidencia") not in {"Sin evidencia", "Descartado"}
+    ]
+    if not afirmaciones_vigentes:
+        return "Sin evidencia"
+
+    estados_completos = {
+        "Confirmado por el cliente",
+        "Corroborado por fuentes independientes",
+    }
+    if any(
+        afirmacion.get("estado_evidencia") in estados_completos
+        for afirmacion in afirmaciones_vigentes
+    ):
+        return "Con evidencia del cliente"
+
+    estados_sugeridos = {"Sugerido por PREVERIX", "Pendiente o en conflicto"}
+    if any(
+        afirmacion.get("estado_evidencia") not in estados_sugeridos
+        for afirmacion in afirmaciones_vigentes
+    ):
+        return "Evidencia parcial"
+    return "Solo sugerida"
+
+
+def auditor_es_vacio(estado: str) -> bool:
+    return estado in {"Sin evidencia", "Solo sugerida", "Evidencia parcial"}
+
+
+def auditor_frase_cierre(total_vacios: int) -> str | None:
+    return AUDITOR_CIERRE_SIN_VACIOS if total_vacios == 0 else None
+
+
+def auditor_motivo(estado: str) -> str:
+    motivos = {
+        "Sin evidencia": (
+            "No hay afirmaciones vigentes asociadas a cargos de esta familia y nivel."
+        ),
+        "Solo sugerida": (
+            "Las afirmaciones vigentes son sugerencias de PREVERIX o están "
+            "pendientes o en conflicto."
+        ),
+        "Evidencia parcial": (
+            "Hay afirmaciones vigentes, pero ninguna está confirmada por el cliente "
+            "ni corroborada por fuentes independientes."
+        ),
+    }
+    return motivos.get(
+        estado, "La celda no tiene un vacío que requiera una tarea correctiva."
+    )
+
+
+def auditor_tarea_correctiva(familia: str, nivel: str) -> str:
+    consultas_d0 = {
+        ("Compras", "Jefatura/Superintendencia"): (
+            'Consultar en español: "Minera Las Bambas" superintendencia compras '
+            'abastecimiento; en inglés: "Las Bambas" procurement superintendent '
+            "supply chain."
+        ),
+        ("Compras", "Profesional"): (
+            'Consultar en español: "Minera Las Bambas" comprador senior materiales '
+            'portal proveedores; en inglés: "Las Bambas" senior buyer materials '
+            "supplier portal."
+        ),
+        ("Usuario técnico", "Jefatura/Superintendencia"): (
+            'Consultar en español: "Minera Las Bambas" superintendencia mantenimiento '
+            'planta concentradora; en inglés: "Las Bambas" plant maintenance '
+            "superintendent concentrator."
+        ),
+    }
+    consultas = {
+        ("Compras", "Gerencia"): (
+            "Revisar fuentes oficiales sobre políticas de categoría, habilitación y "
+            "cadena de suministro."
+        ),
+        ("Contratos", "Gerencia"): (
+            "Revisar fuentes oficiales sobre marcos contractuales y aprobaciones de "
+            "proveedores."
+        ),
+        ("Contratos", "Jefatura/Superintendencia"): (
+            "Consultar portales oficiales de licitaciones, contratos y homologación "
+            "de proveedores."
+        ),
+        ("Contratos", "Profesional"): (
+            "Revisar requisitos oficiales de evaluación de propuestas y registro de "
+            "proveedores."
+        ),
+        ("Usuario técnico", "Gerencia"): (
+            "Revisar fuentes oficiales de operaciones y mantenimiento; priorizar "
+            "esta celda si aparece evidencia."
+        ),
+        ("Usuario técnico", "Profesional"): (
+            "Buscar documentación técnica pública de planta sobre requerimientos de "
+            "rejillas y tuberías."
+        ),
+    }
+    return consultas_d0.get(
+        (familia, nivel),
+        consultas.get(
+            (familia, nivel),
+            "Revisar fuentes oficiales del cliente para esta familia funcional y nivel.",
+        ),
+    )
 
 
 mcp = FastMCP("preverix_mcp")
@@ -509,6 +644,154 @@ def ver_afirmaciones(codigo: str) -> dict[str, Any]:
     return {"codigo": identifier, "afirmaciones": rows}
 
 
+@mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+def ver_vacios() -> dict[str, Any]:
+    """Clasifica las nueve celdas de la matriz con las reglas del auditor PHP."""
+    expedientes = _execute_select(
+        "SELECT id, organizacion_id FROM expediente ORDER BY id DESC LIMIT 1"
+    )
+    if not expedientes:
+        return {"ok": False, "error": "No hay un expediente activo."}
+    expediente = expedientes[0]
+
+    matrix_rows = _execute_select(
+        """SELECT id, familia_funcional, nivel, prioridad
+           FROM celda_matriz
+           WHERE expediente_id = %s""",
+        (expediente["id"],),
+    )
+    matrix_by_position = {
+        f'{row["familia_funcional"]}|{row["nivel"]}': row for row in matrix_rows
+    }
+
+    record_rows = _execute_select(
+        """SELECT c.id AS cargo_id, c.codigo, c.es_simulado, c.titulo_original,
+                  c.familia_funcional, c.nivel,
+                  a.id AS afirmacion_id, a.atributo, a.valor, a.contenido,
+                  a.estado_evidencia, a.estado_vigencia, a.vigencia, a.es_historico
+           FROM cargo c
+           LEFT JOIN afirmacion a
+             ON a.cargo_id = c.id AND a.es_historico = 0
+           WHERE c.organizacion_id = %s
+           ORDER BY c.familia_funcional, c.nivel, c.id, a.id""",
+        (expediente["organizacion_id"],),
+    )
+    cargo_groups: dict[str, dict[int, dict[str, Any]]] = {}
+    for row in record_rows:
+        key = f'{row["familia_funcional"]}|{row["nivel"]}'
+        cargo_id = int(row["cargo_id"])
+        cargo = cargo_groups.setdefault(key, {}).setdefault(
+            cargo_id,
+            {
+                "id": cargo_id,
+                "codigo": row["codigo"],
+                "es_simulado": bool(row["es_simulado"]),
+                "titulo_original": row["titulo_original"],
+                "afirmaciones": [],
+            },
+        )
+        if row["afirmacion_id"] is not None:
+            cargo["afirmaciones"].append(
+                {
+                    "id": int(row["afirmacion_id"]),
+                    "atributo": row["atributo"],
+                    "valor": row["valor"],
+                    "contenido": row["contenido"],
+                    "estado_evidencia": row["estado_evidencia"],
+                    "estado_vigencia": row["estado_vigencia"],
+                    "vigencia": row["vigencia"],
+                    "es_historico": int(row["es_historico"]),
+                }
+            )
+
+    cells: list[dict[str, Any]] = []
+    for familia in FAMILIAS_FUNCIONALES:
+        for nivel in NIVELES_CARGO:
+            key = f"{familia}|{nivel}"
+            matrix_cell = matrix_by_position.get(key, {})
+            prioridad = str(matrix_cell.get("prioridad") or "")
+            aplicable = prioridad.strip().casefold() not in {
+                "no aplica",
+                "no aplicable",
+            }
+            cargos = list(cargo_groups.get(key, {}).values())
+            afirmaciones_vigentes = [
+                afirmacion
+                for cargo in cargos
+                for afirmacion in cargo["afirmaciones"]
+                if auditor_afirmacion_vigente(afirmacion)
+            ]
+            estado = auditor_clasificar_celda(aplicable, afirmaciones_vigentes)
+            cells.append(
+                {
+                    "familia": familia,
+                    "nivel": nivel,
+                    "prioridad": prioridad or "Sin prioridad definida",
+                    "aplicable": aplicable,
+                    "estado": estado,
+                    "total_cargos": len(cargos),
+                    "total_afirmaciones": len(afirmaciones_vigentes),
+                    "hay_cargos_simulados": any(
+                        cargo["es_simulado"] for cargo in cargos
+                    ),
+                    "simulado": False,
+                }
+            )
+
+    vacios = [cell for cell in cells if auditor_es_vacio(cell["estado"])]
+    total_vacios = len(vacios)
+    frase_cierre = auditor_frase_cierre(total_vacios)
+    return {
+        "ok": True,
+        "total_celdas": len(cells),
+        "total_aplicables": sum(1 for cell in cells if cell["aplicable"]),
+        "total_vacios": total_vacios,
+        "resumen": frase_cierre
+        or f"Se detectaron {total_vacios} vacíos en las fuentes registradas.",
+        "frase_cierre": frase_cierre,
+        "simulado": False,
+        "vacios": [
+            {
+                "celda": f'{cell["familia"]} · {cell["nivel"]}',
+                "estado": cell["estado"],
+                "motivo": auditor_motivo(cell["estado"]),
+                "tarea_correctiva": auditor_tarea_correctiva(
+                    cell["familia"], cell["nivel"]
+                ),
+            }
+            for cell in vacios
+        ],
+        "celdas": cells,
+    }
+
+
+@mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+def ver_expediente() -> dict[str, Any]:
+    """Devuelve ficha del expediente activo y sus seis acciones R01 registradas."""
+    expedientes = _execute_select(
+        """SELECT e.id, o.nombre AS cliente, e.oferta,
+                  e.ruta_activa AS ruta, e.objetivo
+           FROM expediente e
+           INNER JOIN organizacion o ON o.id = e.organizacion_id
+           ORDER BY e.id DESC
+           LIMIT 1"""
+    )
+    if not expedientes:
+        return {"error": "No hay un expediente activo."}
+
+    expediente = expedientes[0]
+    acciones = _execute_select(
+        """SELECT id, orden, descripcion, estado, responsable,
+                  fecha_programada, canal
+           FROM accion
+           WHERE expediente_id = %s
+           ORDER BY orden, id""",
+        (expediente["id"],),
+    )
+    expediente["acciones_r01"] = acciones
+    return expediente
+
+
 def _validate_chat_sql(sql: str) -> str:
     if not isinstance(sql, str):
         raise TypeError("sql debe ser texto.")
@@ -520,85 +803,22 @@ def _validate_chat_sql(sql: str) -> str:
     ):
         raise ValueError("Solo se permite una sentencia SQL sin comentarios.")
 
-    match = re.match(r"\A(SELECT|INSERT|UPDATE|DELETE)\b", statement, re.IGNORECASE)
-    if match is None:
-        raise ValueError("Solo se permiten consultas SELECT y pruebas DML de solo lectura.")
-    if match.group(1).upper() == "SELECT":
-        _validate_select(statement)
+    _validate_select(statement)
     return statement
-
-
-def _grants_are_read_only(grants: list[str]) -> bool:
-    has_database_select = False
-    for grant in grants:
-        normalized = grant.strip()
-        if re.search(r"\bWITH\s+GRANT\s+OPTION\b", normalized, re.IGNORECASE):
-            return False
-        if re.match(r"^GRANT USAGE ON \*\.\* TO ", normalized, re.IGNORECASE):
-            continue
-        if re.match(
-            r"^GRANT SELECT ON `?preverix_db`?\.\* TO ",
-            normalized,
-            re.IGNORECASE,
-        ):
-            has_database_select = True
-            continue
-        return False
-    return has_database_select
 
 
 @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
 def ejecutar_sql(sql: str) -> dict[str, Any]:
-    """Ejecuta SQL con la cuenta preverix_mcp; MySQL rechaza operaciones sin permiso."""
+    """Ejecuta una consulta SELECT con la cuenta de solo lectura preverix_mcp."""
     try:
         statement = _validate_chat_sql(sql)
-        connection = pymysql.connect(**_database_config())
     except (TypeError, ValueError) as error:
         return {"ok": False, "error": str(error)}
 
     try:
-        with connection.cursor() as cursor:
-            is_read = statement.upper().startswith("SELECT")
-            if is_read:
-                cursor.execute("SET SESSION TRANSACTION READ ONLY")
-            else:
-                cursor.execute("SHOW GRANTS")
-                grants = [
-                    str(next(iter(row.values())))
-                    for row in cursor.fetchall()
-                    if row
-                ]
-                if not _grants_are_read_only(grants):
-                    return {
-                        "ok": False,
-                        "error": (
-                            "La cuenta preverix_mcp debe tener únicamente "
-                            "SELECT sobre preverix_db.*."
-                        ),
-                    }
-            cursor.execute(statement)
-            rows = (
-                [_json_safe(row) for row in cursor.fetchall()]
-                if cursor.description is not None
-                else []
-            )
-        return {"ok": True, "filas": rows}
-    except pymysql.err.OperationalError as error:
-        if error.args and error.args[0] == 1142:
-            return {
-                "ok": False,
-                "error_mysql": str(error),
-                "detalle": (
-                    "Operación rechazada por permisos de solo lectura del usuario "
-                    "preverix_mcp en MySQL."
-                ),
-            }
-        return {"ok": False, "error_mysql": str(error)}
+        return {"ok": True, "filas": _execute_select(statement)}
     except pymysql.MySQLError as error:
         return {"ok": False, "error_mysql": str(error)}
-    finally:
-        connection.rollback()
-        connection.close()
 
 
 async def _registered_tools() -> list[Any]:
@@ -627,6 +847,8 @@ async def _run_e5_tests() -> None:
         "listar_personas",
         "consultar_afirmaciones",
         "ver_afirmaciones",
+        "ver_vacios",
+        "ver_expediente",
         "ejecutar_sql",
     }
     names = {getattr(tool, "name", "") for tool in tools}
@@ -739,8 +961,10 @@ async def _run_e5_tests() -> None:
     ]
     trace = ver_afirmaciones("DEMO-CRG-07")
     person_trace = ver_afirmaciones("DEMO-F-8-1b5035a7bf16f87a")
+    audit = ver_vacios()
+    case = ver_expediente()
     read_sql = ejecutar_sql("SELECT 1 AS prueba")
-    results.extend([trace, person_trace, read_sql])
+    results.extend([trace, person_trace, audit, case, read_sql])
     forbidden_name = "DEMO Pedro Falso Inventado".casefold()
     if any(forbidden_name in text.casefold() for text in _strings_in(results)):
         raise AssertionError("Una consulta devolvió registros de DEMO Pedro Falso Inventado.")
@@ -765,25 +989,39 @@ async def _run_e5_tests() -> None:
         raise AssertionError("ver_afirmaciones no resolvió el identificador de persona.")
     if read_sql != {"ok": True, "filas": [{"prueba": 1}]}:
         raise AssertionError("ejecutar_sql no devolvió correctamente las filas de SELECT.")
+    if audit.get("ok") is not True or audit.get("total_celdas") != 9:
+        raise AssertionError("ver_vacios no devolvió la matriz completa de nueve celdas.")
+    if audit["total_vacios"] != len(audit["vacios"]):
+        raise AssertionError("ver_vacios devolvió un conteo de vacíos inconsistente.")
+    if audit["total_vacios"] == 0:
+        if audit["frase_cierre"] != AUDITOR_CIERRE_SIN_VACIOS:
+            raise AssertionError("ver_vacios no devolvió la frase de cierre exacta.")
+    elif audit["frase_cierre"] is not None:
+        raise AssertionError("ver_vacios devolvió la frase de cierre con vacíos activos.")
+    for gap in audit["vacios"]:
+        if not {"celda", "estado", "motivo", "tarea_correctiva"}.issubset(gap):
+            raise AssertionError("ver_vacios omitió datos obligatorios de un vacío.")
+        if not gap["motivo"] or not gap["tarea_correctiva"]:
+            raise AssertionError("ver_vacios devolvió un motivo o tarea vacíos.")
+    if not {"cliente", "oferta", "ruta", "objetivo", "acciones_r01"}.issubset(case):
+        raise AssertionError("ver_expediente omitió datos de la ficha del caso.")
+    if len(case["acciones_r01"]) != 6:
+        raise AssertionError("ver_expediente no devolvió las seis acciones R01.")
+    if any("estado" not in action for action in case["acciones_r01"]):
+        raise AssertionError("ver_expediente omitió el estado actual de una acción R01.")
 
     denied_insert = ejecutar_sql(
         "INSERT INTO cargo (identificador, titulo_original, idioma_titulo) "
         "VALUES ('DEMO-TEST', 'Prueba', 'es')"
     )
-    expected_detail = (
-        "Operación rechazada por permisos de solo lectura del usuario "
-        "preverix_mcp en MySQL."
-    )
-    if (
-        denied_insert.get("ok") is not False
-        or "(1142," not in denied_insert.get("error_mysql", "")
-        or "INSERT command denied" not in denied_insert.get("error_mysql", "")
-        or denied_insert.get("detalle") != expected_detail
-    ):
+    if denied_insert != {"ok": False, "error": "Solo se permiten sentencias SELECT."}:
         raise AssertionError(
-            "MySQL no rechazó el INSERT con el error de permisos 1142 esperado."
+            "El servidor no rechazó el INSERT antes de enviarlo a MySQL."
         )
-    print("PASS 6/6: ver_afirmaciones trazable e INSERT rechazado por MySQL (1142).")
+    print(
+        "PASS 6/6: auditoría, expediente R01, ver_afirmaciones trazable y "
+        "DML rechazado localmente."
+    )
     print("Prueba E5 completada: 6/6 verificaciones aprobadas.")
 
 

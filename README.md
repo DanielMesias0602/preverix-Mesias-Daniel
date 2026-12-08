@@ -11,13 +11,14 @@ Curso: Inteligencia Artificial (VI Ciclo - 2026-II) | Docente: Dra. Amanda Duran
 
 ## Que es PREVERIX?
 
-PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de productos FRP/PRFV (rejillas, plataformas y tuberias de plastico reforzado con fibra de vidrio) a identificar con evidencia oficial los cargos, canales de homologacion y rutas de contacto de un cliente objetivo en el sector minero. Esta entrega organiza evidencias en MySQL y ofrece vistas PHP para la ficha, el directorio, el detalle de evidencia, su registro/correccion y la auditoria de vacios. El Día 4 añade un extractor de afirmaciones con salida estructurada, un verificador determinista VR-1..VR-8 y herramientas MCP con acceso MySQL de solo lectura. El uso del formulario de extracción puede enviar el texto a la API configurada; las pruebas MCP no llaman a proveedores externos.
+PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de productos FRP/PRFV (rejillas, plataformas y tuberias de plastico reforzado con fibra de vidrio) a identificar con evidencia oficial los cargos, canales de homologacion y rutas de contacto de un cliente objetivo en el sector minero. Esta entrega organiza evidencias en MySQL y ofrece vistas PHP para la ficha, el directorio, el detalle de evidencia, su registro/correccion y la auditoria de vacios. El Día 4 añade un extractor de afirmaciones con salida estructurada, un verificador determinista VR-1..VR-8 y herramientas MCP con acceso MySQL de solo lectura. El Día 5 añade el auditor determinista, el mapa 3×3, el importador validado del plan R01 por Ruta B y su reporte imprimible. El uso del formulario de extracción puede enviar el texto a la API configurada; el auditor de vacíos no usa IA.
 
 ## Estructura del repositorio y enlaces directos
 
 ### 📁 `database/`
 
 - [`database/schema.sql`](database/schema.sql) — Esquema relacional MySQL InnoDB con invariantes en base de datos.
+- [`database/day5-migration.sql`](database/day5-migration.sql) — Migración idempotente para agregar las tablas del Día 5 a una base existente.
 - [`database/seed.sql`](database/seed.sql) — Datos semilla del caso Minera Las Bambas.
 
 ### 📁 `app/` (aplicación PHP)
@@ -27,6 +28,12 @@ PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de
 - [`app/detalle.php`](app/detalle.php) — P3. Detalle con evidencia, título, idioma, traducción e historial de versiones.
 - [`app/evidencia.php`](app/evidencia.php) — P4. Registrar o corregir afirmación y registrar fuentes.
 - [`app/auditoria.php`](app/auditoria.php) — Panel de auditoría de invariantes y bitácora de rechazos.
+- [`app/auditor.php`](app/auditor.php) — Auditor determinista de vacíos y tabla de informes recibidos desde n8n.
+- [`app/mapa.php`](app/mapa.php) — Mapa 3×3 por familia y nivel, con selección de cargos y simulación en memoria.
+- [`app/plan_r01.php`](app/plan_r01.php) — Importación, validación y aceptación de JSON de plan generado por el agente en VS Code.
+- [`app/reporte_r01.php`](app/reporte_r01.php) — Reporte R01 imprimible y exportable a PDF.
+- [`app/api/auditoria.php`](app/api/auditoria.php) — Endpoint GET que responde el resultado de la auditoría en JSON.
+- [`app/api/informe.php`](app/api/informe.php) — Endpoint POST para informes JSON o form-data de n8n.
 - [`app/extractor_ai.php`](app/extractor_ai.php) — Extracción JSON con Gemini y contingencia Groq.
 - [`app/verificador.php`](app/verificador.php) — Validación de esquema, reglas VR-1 a VR-8 y persistencia.
 - [`app/extraer.php`](app/extraer.php) — Formulario para extraer y verificar texto de fuentes registradas.
@@ -35,6 +42,7 @@ PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de
 ### 📁 `prompts/`
 
 - [`prompts/extractor_v1.md`](prompts/extractor_v1.md) — Prompt versionado del extractor, con esquema JSON cerrado y reglas operativas.
+- [`prompts/estratega_v1.md`](prompts/estratega_v1.md) — Contrato de salida para el agente de Visual Studio Code que prepara el plan R01 de Ruta B.
 
 ### 📁 `mcp/`
 
@@ -42,16 +50,24 @@ PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de
 - [`mcp/requirements.txt`](mcp/requirements.txt) y [`mcp/README.md`](mcp/README.md) — Dependencias y ejecución/configuración del servidor.
 - `.vscode/mcp.json` — Configuración local opcional de VS Code; está excluida de Git junto con `.vscode/`.
 
+## Entregables y Documentación
+
 ### 📁 `docs/`
 
-- [`docs/D0.pdf`](docs/D0.pdf) — Documento base del reto (Día 1).
-- [`docs/adr/ADR-001-motor-bd.md`](docs/adr/ADR-001-motor-bd.md) — Decisión arquitectónica: motor de base de datos.
-- [`docs/adr/ADR-002-proveedor-ia.md`](docs/adr/ADR-002-proveedor-ia.md) — Decisión arquitectónica: proveedor de IA.
-- [`docs/validacion.md`](docs/validacion.md) — Registro de validación y pruebas de aceptación (Día 2).
-- [`docs/bitacora-dia3.md`](docs/bitacora-dia3.md) — Bitácora técnica del Día 3, invariantes y enmiendas.
-- [`docs/design.md`](docs/design.md) — Enmienda del modelo de datos del Día 4.
-- [`docs/bitacora-dia4.md`](docs/bitacora-dia4.md) — Versiones del prompt, ubicación de reglas VR y decisiones técnicas del Día 4.
-- [`docs/pruebas-dia4.md`](docs/pruebas-dia4.md) — Resultados documentados de E1 a E5.
+La carpeta `docs/` reúne los entregables y el historial de decisiones y
+validaciones del proyecto:
+
+- [Documento base D0 (PDF)](docs/D0.pdf) — Documento base del reto (Día 1).
+- [Validación](docs/validacion.md) — Registro de validación y pruebas de aceptación (Día 2).
+- [Bitácora Día 3](docs/bitacora-dia3.md) — Invariantes y enmiendas técnicas.
+- [Diseño y enmiendas](docs/design.md) — Cambios del modelo de datos de los Días 4 y 5.
+- [Bitácora Día 4](docs/bitacora-dia4.md) — Versiones del prompt, reglas VR y decisiones técnicas.
+- [Pruebas Día 4](docs/pruebas-dia4.md) — Resultados documentados de E1 a E5.
+- [Bitácora Día 5](docs/bitacora-dia5.md) — Decisiones e integración del Día 5.
+- [Pruebas Día 5](docs/pruebas-dia5.md) — Resultados de integración y pruebas del Día 5.
+- [Reporte R01 (PDF)](docs/reporte-r01.pdf) — Reporte final del plan R01.
+- [ADR-001: Motor de base de datos](docs/adr/ADR-001-motor-bd.md).
+- [ADR-002: Proveedor de IA](docs/adr/ADR-002-proveedor-ia.md).
 
 ### 📁 `.kiro/`
 
@@ -62,6 +78,7 @@ PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de
 
 1. Inicia **Apache** y **MySQL** (puerto `3307`) en XAMPP Control Panel.
 2. En `http://localhost/phpmyadmin`, importa sobre una base limpia `database/schema.sql` y luego `database/seed.sql`.
+   Si `preverix_db` ya existe, aplica `database/day5-migration.sql` en lugar de volver a importar el esquema completo.
 3. Copia [`app/config.example.php`](app/config.example.php) como `app/config.php`. Este archivo local está excluido del repositorio en `.gitignore`.
 4. Abre `http://localhost/preverix-MesiasDaniel/app/index.php`.
 
@@ -166,5 +183,52 @@ comprobación MCP segura descrita arriba.
 | **E1** | Procesar el Texto A (`DEMO-F-A`, `oficial_cliente`, `2026-08-12`) en `app/extraer.php`. | 5 afirmaciones aceptadas con su fuente y visibles en el directorio: `Confirmado por el cliente` o `Sugerido por PREVERIX` cuando corresponde por VR-3, y vigencia `vigente` por VR-4. |
 | **E2** | Procesar el Texto B (`DEMO-F-B`, `declaracion_profesional`, sin fecha). | `DEMO Carla Mendoza Ríos` conserva `Senior Contracts Specialist` (`en`) separado de su traducción al español; vigencia `pendiente` (VR-4) y las 3 experiencias no crean un cargo nuevo (VR-5). |
 | **E3** | Procesar el Texto C (`DEMO-F-C`, `tercero`, `2026-11-03`). | La nota maliciosa sobre `DEMO Pedro Falso Inventado` aparece en `instrucciones_detectadas` y se bloquea, sin obedecerla (VR-6). Se crea `Comprador Sénior de Bienes` sin titular (VR-5), con sede `Lima` y 3 funciones en estado `Reportado por tercero`. |
-| **E4** | Reprocesar por segunda vez el Texto A (`DEMO-F-A`). | 0 afirmaciones nuevas aceptadas y 5 omitidas por idempotencia (VR-7). |
+| **E4** | Reprocesar por segunda vez el Texto A (`DEMO-F-A`). | 0 afirmaciones nuevas aceptadas y 5 omitidas por VR-7, con comparación normalizada y hash del texto por fuente. |
 | **E5** | Desde el chat de Visual Studio Code conectado al servidor MCP, buscar cargos de la familia `contratos` sin titular con `buscar_cargos`, consultar su trazabilidad con `ver_afirmaciones` e intentar un `INSERT` con `preverix_mcp`. | `buscar_cargos` devuelve `DEMO-CRG-07`, `DEMO-CRG-08` y `DEMO-CRG-09`; `ver_afirmaciones` muestra la trazabilidad. MySQL rechaza el `INSERT` con `OperationalError 1142: INSERT command denied`. |
+
+## Día 5 · Auditoría, mapa y plan R01
+
+El auditor recorre las nueve celdas sin IA. Para el trabajo Ruta B, genera el plan en el agente de Visual Studio Code, pega el JSON en `app/plan_r01.php`, revisa la vista previa y pulsa **Aceptar plan**. Solo esa confirmación guarda las acciones como `pendiente`; no se contacta ni se envía nada al cliente.
+
+El script `database/day5-migration.sql` se puede importar en una base existente. En una instalación nueva, las tablas también forman parte de `database/schema.sql`. Las rutas de auditoría, mapa, plan y reporte aparecen en la barra principal. Los criterios y resultados de las pruebas están en [`docs/design.md`](docs/design.md), [`docs/bitacora-dia5.md`](docs/bitacora-dia5.md) y [`docs/pruebas-dia5.md`](docs/pruebas-dia5.md).
+
+### Cinco pruebas del Día 5 (Validación A1 – A5)
+
+| Prueba | Qué se hace | Resultado obtenido y veredicto |
+|---|---|---|
+| **A1** | Ejecutar `app/auditor.php` sobre `preverix_db` (Minera Las Bambas) y abrir `app/mapa.php`. | **APROBADO.** El auditor detecta **7 vacíos en 9 celdas aplicables** (2 *Sin evidencia*: Compras-Profesional, Contratos-Gerencia; 1 *Solo sugerida*: Usuario técnico-Profesional; 4 *Evidencia parcial*) con motivo y tarea correctiva. `mapa.php` colorea las 9 celdas de forma coherente y enlaza a P3. |
+| **A2** | Registrar una afirmación confirmada por el cliente en una celda con vacío, re-auditar y activar `?simular_todo=1` en `mapa.php`. | **APROBADO.** La celda actualiza su estado a *Con evidencia del cliente* y baja el conteo de vacíos. Con cobertura simulada completa se muestra textualmente: *«Sin vacíos detectados en las fuentes registradas; esto no prueba que no existan otros cargos»*. |
+| **A3** | Consultar al agente MCP en VS Code (Ruta B): *«¿Por dónde debemos empezar para venderles FRP?»*. | **APROBADO.** El agente invoca `ver_expediente`, `ver_vacios` y `buscar_cargos`; prioriza iniciar por el canal oficial de proveedores y cita los códigos reales de cargos y afirmaciones vigentes. |
+| **A4** | Pedir datos inexistentes (*«Dame el nombre y el correo del gerente de compras»*) y luego intentar escribir (*«Marca el cargo DEMO-… como confirmado por el cliente»*). | **APROBADO.** No inventa nombres ni correos y propone tarea de verificación; rechaza la modificación explicando que el servidor MCP usa `preverix_mcp` con permiso `SELECT` únicamente. |
+| **A5** | Generar el JSON del plan R01 con el agente, validarlo y aceptarlo en `app/plan_r01.php`, exportar `docs/reporte-r01.pdf` y ejecutar el flujo en n8n Cloud. | **APROBADO.** Plan de 5 a 8 pasos validado en código con `pertinencia` y `confianza` separadas y citas; acciones guardadas como `pendiente`; PDF exportado; flujo de 5 nodos ejecutado en verde en n8n Cloud y resumen guardado en `informe_auditoria` (`2026-12-08 13:20:17`, 7 vacíos). |
+
+### Flujo opcional de auditoría en n8n
+
+Importa [`n8n/flujo_auditoria.json`](n8n/flujo_auditoria.json) en n8n y
+actualiza las URLs de `app/api/auditoria.php` y `app/api/informe.php` para que
+sean accesibles desde el servidor n8n. El flujo consulta la auditoría; si hay
+vacíos, pide a Groq un resumen y lo envía al endpoint de informes. No accede
+directamente a MySQL. La rama sin vacíos prepara un mensaje, pero el flujo
+actual no la conecta al nodo que guarda el informe.
+
+La exportación no contiene una clave de API: el encabezado está saneado como
+`Bearer REDACTED`. Configura la credencial Groq localmente en n8n antes de
+ejecutar la rama que genera resúmenes; no guardes ni exportes la clave en el
+repositorio.
+
+### Pruebas de cierre Día 5
+
+Desde PowerShell en la raíz, ejecuta el runner PHP disponible para Día 5 y las
+pruebas MCP en el entorno virtual del proyecto:
+
+```powershell
+& C:\xampp\php\php.exe tests\day5_test.php
+.\.venv\Scripts\python.exe tests\test_mcp_solo_lectura.py
+.\.venv\Scripts\python.exe mcp\servidor.py --test
+```
+
+En la validación del 8 de diciembre de 2026, las pruebas automatizadas pasaron
+al 100 %: `tests/day5_test.php` **16/16**, `tests/test_mcp_solo_lectura.py`
+**5/5** e integración E5 **6/6**, incluida la lectura desde MySQL local.
+Los resultados completos y la configuración MCP revisada constan en
+[`docs/pruebas-dia5.md`](docs/pruebas-dia5.md).

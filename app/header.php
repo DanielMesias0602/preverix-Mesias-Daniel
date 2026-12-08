@@ -20,6 +20,10 @@ $navigation = [
     'evidencia.php' => ['evidencia', 'P4 · Registrar o corregir'],
     'extraer.php' => ['extraer', 'Extraer afirmaciones'],
     'auditoria.php' => ['auditoria', 'Auditoría'],
+    'auditor.php' => ['auditor', 'Auditor'],
+    'mapa.php' => ['mapa', 'Mapa'],
+    'plan_r01.php' => ['plan_r01', 'Plan R01'],
+    'reporte_r01.php' => ['reporte_r01', 'Reporte R01'],
 ];
 
 ?>

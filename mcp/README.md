@@ -8,10 +8,15 @@ Configura esas credenciales en `.env`; el servidor requiere que ese usuario
 tenga únicamente `SELECT` sobre `preverix_db.*`.
 
 Herramientas: `resumen_expediente`, `buscar_cargos`, `detalle_cargo`,
-`listar_personas`, `consultar_afirmaciones` y `ver_afirmaciones`. También
-expone `ejecutar_sql`, que usa exclusivamente la cuenta de solo lectura y
-permite consultas `SELECT` o intentos DML individuales; MySQL debe rechazar
-estos últimos por falta de privilegios.
+`listar_personas`, `consultar_afirmaciones`, `ver_afirmaciones`, `ver_vacios` y
+`ver_expediente`. `ver_vacios` replica los estados, motivos, tareas correctivas
+y frase de cierre de `app/auditor.php`; `ver_expediente` devuelve la ficha y las
+seis acciones R01 con sus estados actuales.
+
+`ejecutar_sql` acepta únicamente una sentencia `SELECT`. Rechaza localmente
+cualquier otra sentencia, incluso DML, DDL, consultas múltiples, comentarios o
+lecturas que intenten bloquear o exportar datos. Ninguna herramienta MCP
+escribe en la base de datos.
 
 ## Instalación y ejecución
 
@@ -41,11 +46,10 @@ Para iniciar el servidor MCP:
 .\.venv\Scripts\python.exe mcp\servidor.py
 ```
 
-Las herramientas de consulta establecen `SET SESSION TRANSACTION READ ONLY` y
-validan que su sentencia sea `SELECT`. `ejecutar_sql` no eleva privilegios:
-rechaza sentencias múltiples y DDL, aplica solo una lectura o un intento DML
-individual, verifica los grants antes de cada DML y devuelve el error real 1142
-cuando MySQL deniega la operación a `preverix_mcp`.
+Las consultas se validan como `SELECT` y se ejecutan en una sesión marcada
+`READ ONLY`; además, la cuenta MySQL debe tener únicamente `SELECT` sobre
+`preverix_db.*`. `ejecutar_sql` aplica la misma validación antes de abrir la
+conexión, por lo que las escrituras no se envían a MySQL.
 
 ## Configuración local de Visual Studio Code
 

@@ -1,0 +1,219 @@
+{
+  "name": "PREVERIX - MESIAS - Auditoria Dia 5 -",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "409a719b-5084-461f-906f-bdfc64148096",
+      "name": "Disparador Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://3eea66b5d3cd73.app.lhr.life/preverix-MesiasDaniel/app/api/auditoria.php",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "ngrok-skip-browser-warning",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0867094-03d4-42d8-aaaf-f611824aab82",
+      "name": "GET Auditoria",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        128,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.total_vacios ?? ($json.vacios ? $json.vacios.length : 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4bebeb4e-7d8e-4f14-9fd9-c2ad6511d50a",
+      "name": "IF Hay Vacios",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer REDACTED"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-oss-20b', temperature: 0, messages: [{ role: 'system', content: 'Redacta un resumen de exactamente cinco lineas de los vacios del JSON recibido. No inventes datos ni nombres. Maximo 800 caracteres.' }, { role: 'user', content: JSON.stringify($json.vacios ?? $json) }] }) }}",
+        "options": {}
+      },
+      "id": "5ae89948-4c58-42ec-81b3-7155f8b5009d",
+      "name": "Resumen IA 5 Lineas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        592,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-1",
+              "name": "mensaje",
+              "value": "sin vacíos detectados",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "548de731-140a-4f04-b87b-c6dd4c31706a",
+      "name": "Sin Vacios",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://3eea66b5d3cd73.app.lhr.life/preverix-MesiasDaniel/app/api/informe.php",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "ngrok-skip-browser-warning",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ resumen: $json.choices[0].message.content, total_vacios: $('GET Auditoria').item.json.total_vacios ?? 7 }) }}",
+        "options": {}
+      },
+      "id": "f7b249d7-b535-42c8-a426-be45b9276f2d",
+      "name": "POST Guardar Informe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        -96
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Disparador Manual": {
+      "main": [
+        [
+          {
+            "node": "GET Auditoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Auditoria": {
+      "main": [
+        [
+          {
+            "node": "IF Hay Vacios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Hay Vacios": {
+      "main": [
+        [
+          {
+            "node": "Resumen IA 5 Lineas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sin Vacios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumen IA 5 Lineas": {
+      "main": [
+        [
+          {
+            "node": "POST Guardar Informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5a30a1cd-05bd-488f-af2c-d090e7964b56",
+  "meta": {
+    "instanceId": "0a5e7c96bec9c50530661221c9be0d477232919049e9292ff7b32720a60b6869"
+  },
+  "nodeGroups": [],
+  "id": "ZbmunRjxxJd6vX8a",
+  "tags": []
+}
