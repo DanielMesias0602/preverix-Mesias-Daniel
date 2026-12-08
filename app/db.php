@@ -487,6 +487,11 @@ function normalizeAffirmation(PDO $pdo, array $data): array
         'contenido' => $content,
         'estado_evidencia' => $evidence,
         'estado_vigencia' => $validity,
+        'vigencia' => match ($validity) {
+            'Vigente' => 'vigente',
+            'Vencido' => 'historica',
+            default => 'pendiente',
+        },
         'es_sugerida_por_preverix' => $evidence === 'Sugerido por PREVERIX' ? 1 : 0,
     ];
 }
@@ -496,11 +501,11 @@ function insertAffirmation(PDO $pdo, array $data, int $version, int $historical,
     $statement = $pdo->prepare(
         'INSERT INTO afirmacion (
             fuente_id, cargo_id, persona_id, sujeto, atributo, valor, contenido,
-            estado_evidencia, estado_vigencia, es_sugerida_por_preverix,
+            estado_evidencia, estado_vigencia, vigencia, es_sugerida_por_preverix,
             version, es_historico, afirmacion_anterior_id
          ) VALUES (
             :fuente_id, :cargo_id, :persona_id, :sujeto, :atributo, :valor, :contenido,
-            :estado_evidencia, :estado_vigencia, :es_sugerida_por_preverix,
+            :estado_evidencia, :estado_vigencia, :vigencia, :es_sugerida_por_preverix,
             :version, :es_historico, :afirmacion_anterior_id
          )',
     );

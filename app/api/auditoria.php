@@ -28,7 +28,7 @@ try {
         auditorResponderJson(['ok' => false, 'error' => 'No hay un expediente activo.'], 404);
     }
 
-    $simulate = is_string($_GET['simular_todo'] ?? null) && $_GET['simular_todo'] === '1';
+    $simulate = auditorSimulacionCompletaSolicitada($_GET);
     $audit = auditorObtenerResultado($pdo, $expedition, $simulate);
     $summary = $audit['frase_cierre']
         ?? 'Se detectaron ' . $audit['total_vacios'] . ' vacíos en las fuentes registradas.';

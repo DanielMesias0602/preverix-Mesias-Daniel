@@ -85,6 +85,15 @@ function auditorFraseCierre(int $totalVacios): ?string
     return $totalVacios === 0 ? AUDITOR_CIERRE_SIN_VACIOS : null;
 }
 
+function auditorSimulacionCompletaSolicitada(array $parametros): bool
+{
+    $simularCompleto = $parametros['simular_completo'] ?? null;
+    $simularTodo = $parametros['simular_todo'] ?? null;
+
+    return (is_string($simularCompleto) && $simularCompleto === '1')
+        || (is_string($simularTodo) && $simularTodo === '1');
+}
+
 function auditorEstadoClaseCss(string $estado): string
 {
     return match ($estado) {
@@ -259,6 +268,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $errorMessage = null;
     $expedition = null;
     $audit = null;
+    $simulation = auditorSimulacionCompletaSolicitada($_GET);
     $reports = [];
     $pdo = null;
 
@@ -267,7 +277,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
         $expedition = getActiveExpedition($pdo);
 
         if ($expedition !== null) {
-            $audit = auditorObtenerResultado($pdo, $expedition);
+            $audit = auditorObtenerResultado($pdo, $expedition, $simulation);
             $reportsStatement = $pdo->prepare(
                 'SELECT id, resumen, total_vacios, creado_en
                  FROM informe_auditoria
@@ -297,7 +307,14 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                     <h2>Resumen de vacíos</h2>
                     <p>La clasificación usa afirmaciones vigentes asociadas a cargos de cada familia y nivel; no emplea IA.</p>
                 </div>
-                <a class="button secondary" href="mapa.php">Abrir mapa 3×3</a>
+                <div class="map-actions">
+                    <a class="button secondary" href="<?= h($simulation ? 'mapa.php?simular_completo=1' : 'mapa.php') ?>">Abrir mapa 3×3</a>
+                    <?php if ($simulation): ?>
+                        <a class="button secondary" href="auditor.php">Volver a auditoría real</a>
+                    <?php else: ?>
+                        <a class="button secondary" href="auditor.php?simular_completo=1">Simular cobertura completa</a>
+                    <?php endif; ?>
+                </div>
             </div>
             <div class="notice <?= $audit['total_vacios'] === 0 ? 'notice-success' : 'notice-warning' ?>">
                 <?php if ($audit['frase_cierre'] !== null): ?>
@@ -306,6 +323,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                     <?= h($audit['total_vacios']) ?> vacíos detectados en las fuentes registradas.
                 <?php endif; ?>
             </div>
+            <?php if ($simulation): ?>
+                <p class="muted small">Cobertura simulada en memoria; la base de datos no fue modificada.</p>
+            <?php endif; ?>
             <?php if ($audit['vacios'] !== []): ?>
                 <div class="table-wrap">
                     <table class="data-table">

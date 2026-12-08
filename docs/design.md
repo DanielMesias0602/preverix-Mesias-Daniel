@@ -76,9 +76,11 @@ Si no hay vacíos, la página, el mapa y la respuesta API muestran exactamente:
 
 > Sin vacíos detectados en las fuentes registradas; esto no prueba que no existan otros cargos
 
-`mapa.php?simular_todo=1` asigna la cobertura completa únicamente en memoria y
-permite comprobar ese cierre sin modificar filas. Al seleccionar una celda se
-listan sus cargos y afirmaciones y se enlaza cada cargo con P3.
+`auditor.php?simular_completo=1` y `mapa.php?simular_completo=1` asignan
+cobertura completa únicamente en memoria y permiten comprobar ese cierre sin
+modificar filas. Ambas vistas muestran el botón **Volver a auditoría real**.
+El alias `simular_todo=1` se conserva por compatibilidad. Al seleccionar una
+celda en el mapa se listan sus cargos y afirmaciones y se enlaza cada cargo con P3.
 
 ### Importación de plan R01 (Ruta B)
 
@@ -104,8 +106,8 @@ vacíos, plan y citas en una vista preparada para imprimir como PDF.
 `app/api/informe.php` acepta POST JSON, form-data o form-urlencoded, requiere
 un resumen UTF-8 no vacío de hasta 1000 caracteres y `total_vacios` entre 0 y
 9; guarda el resumen como texto parametrizado y responde `{"ok":true}`.
-`app/api/auditoria.php` responde JSON e incluye `simular_todo=1` para la prueba
-de cierre.
+`app/api/auditoria.php` responde JSON e incluye `simular_completo=1` para la
+prueba de cierre; también acepta el alias anterior `simular_todo=1`.
 
 `informe_auditoria`, `plan_r01` y `plan_r01_accion` están en
 `database/schema.sql` para instalaciones limpias y en

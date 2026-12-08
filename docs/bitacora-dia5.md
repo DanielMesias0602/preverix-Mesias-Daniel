@@ -6,8 +6,9 @@
   `app/api/auditoria.php`, `app/mapa.php` y `app/reporte_r01.php`. No se invoca
   IA y las consultas no alteran las celdas.
 - Mapa navegable por familia/nivel; cada celda muestra cargos y afirmaciones
-  vigentes y enlaza el cargo a P3. `?simular_todo=1` fuerza cobertura en memoria,
-  conserva los conteos reales y deja la etiqueta `Simulado`.
+  vigentes y enlaza el cargo a P3. `?simular_completo=1` fuerza cobertura en
+  memoria, conserva los conteos reales y deja la etiqueta `Simulado`.
+  `?simular_todo=1` se mantiene como alias compatible.
 - Importador Ruta B en `app/plan_r01.php`: el agente de Visual Studio Code
   genera el JSON; PHP verifica forma, seis hitos, citas existentes no
   históricas, pertinencia/confianza separadas, booleanos y advertencia exacta.
@@ -140,15 +141,71 @@ deben actualizarse si cambia el túnel o el host.
 
 ## Prompts usados con el agente de código
 
-1. **Construcción del Día 5:** se pidió implementar auditor determinista,
-   mapa 3×3, migración, importador Ruta B y reporte imprimible sin modificar
-   las reglas existentes ni añadir escritura desde el agente.
-2. **Conexión con MCP:** se pidió verificar y configurar el servidor
-   `preverix_mcp` de solo lectura, usar `ver_expediente`, `ver_vacios`,
-   `buscar_cargos` y `ver_afirmaciones`, y rechazar toda operación DML/DDL.
-3. **Estilizado y navegación:** se pidió integrar las nuevas páginas en la
-   interfaz existente y conservar navegación, estados visuales, enlaces P3,
-   impresión a PDF y compatibilidad responsive.
-4. **Auditoría y cierre:** se pidió ejecutar A1–A5 sobre Minera Las Bambas,
-   generar y validar el plan R01, configurar el túnel hacia n8n Cloud, limpiar
-   datos temporales y documentar los resultados observados con el veredicto real.
+### Prompt 1 — Esqueleto de carpetas y archivos del Día 5
+
+> Prepara el esqueleto inicial del Día 5 creando `app/auditor.php`,
+> `app/mapa.php`, `app/plan_r01.php`, `app/reporte_r01.php`,
+> `app/api/auditoria.php`, `app/api/informe.php`,
+> `prompts/estratega_v1.md`, `n8n/flujo_auditoria.json`,
+> `docs/pruebas-dia5.md` y `docs/bitacora-dia5.md`. Limita esta etapa a la
+> estructura necesaria para esas entregas y no alteres los días anteriores ni
+> su comportamiento.
+
+### Prompt 2 — Implementación Ruta B, BD, Auditor, Mapa, Plan R01, Reporte y API
+
+> Implementa la Ruta B para el Día 5. Crea en la base de datos las tablas
+> `informe_auditoria` y `plan_r01_accion`. Construye un auditor determinista,
+> de código puro y sin IA, que clasifique las celdas de la matriz 3×3 con las
+> cinco clasificaciones acordadas y emita la frase de cierre obligatoria.
+> Implementa el mapa 3×3 y su modo de simulación `?simular_todo=1`, sin
+> confundir la simulación con cambios persistidos. En `app/plan_r01.php`,
+> valida estrictamente el JSON y acepta únicamente planes de 5 a 8 pasos.
+> Crea en `app/reporte_r01.php` un reporte imprimible y desarrolla
+> `app/api/informe.php` para recibir informes. Integra los enlaces a las
+> nuevas pantallas en la navegación principal y conserva el comportamiento
+> existente que no forme parte de este alcance.
+
+### Prompt 3 — Servidor MCP de solo lectura y verificación documental
+
+> Conserva `buscar_cargos` y `ver_afirmaciones` en `mcp/servidor.py` como
+> herramientas de solo lectura que ejecutan únicamente `SELECT`. Añade
+> `ver_vacios()` replicando exactamente la lógica de auditoría de
+> `app/auditor.php` y añade `ver_expediente()`. Comprueba las siete reglas de
+> `prompts/estratega_v1.md`, incluida la prohibición de escrituras, y
+> documenta en `docs/bitacora-dia5.md` por qué el proyecto eligió la Ruta B.
+
+### Prompt 4 — Homologación visual de Mapa, Reporte y Plan R01
+
+> Homologa `app/mapa.php`, `app/reporte_r01.php` y `app/plan_r01.php` con la
+> paleta, las tarjetas blancas, los encabezados oscuros de tabla y los badges
+> diferenciados que ya usan `app/style.css` y `app/auditor.php`. En el reporte,
+> presenta la ficha del caso con una grilla ordenada y conserva un diseño
+> adecuado para impresión mediante `@media print`. Mantén las acciones y la
+> información de cada pantalla y no cambies el estilo de páginas ajenas a esta
+> homologación.
+
+### Prompt 5 — Cierre técnico, sanitización de seguridad y validación
+
+> Completa el cierre técnico del Día 5. Sustituye por `REDACTED` cualquier
+> credencial incluida en `n8n/flujo_auditoria.json`; revisa `.gitignore` y
+> confirma que `.env` no se expone ni queda rastreado. Ejecuta las pruebas
+> automatizadas disponibles `day5_test.php` y `test_mcp_solo_lectura.py`,
+> usando el intérprete compatible del entorno si hace falta. Comprueba que
+> `.vscode/mcp.json` use el puerto 3307 y `MCP_DB_USER`, y actualiza la
+> documentación del Día 5 y `README.md` con los resultados verificados.
+
+### Prompt 6 — Ajuste visual de Prueba A2 y clasificación de cargo
+
+> Deja lista visualmente la Prueba A2. Verifica que `DEMO-CRG-07`, «Gerente de
+> Contratos Mineros», esté clasificado en `Contratos · Gerencia` y que la
+> afirmación vigente confirmada por el cliente asociada al cargo cubra esa
+> celda. En `app/auditor.php` y `app/mapa.php`, agrega un botón visible
+> «Simular cobertura completa» que active `?simular_completo=1`. Mientras la
+> simulación esté activa, muestra literalmente «Sin vacíos detectados en las
+> fuentes registradas; esto no prueba que no existan otros cargos» y ofrece
+> «Volver a auditoría real» para regresar al estado no simulado.
+
+**Punto 5 solicitado para el cierre de A2:** Se documenta el botón visual de
+simulación completa en `app/auditor.php` y `app/mapa.php`, junto con la
+clasificación de `DEMO-CRG-07` en `Contratos · Gerencia`. El desarrollo
+completo de esas instrucciones está en el Prompt 6.

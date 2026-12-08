@@ -82,6 +82,16 @@ validaciones del proyecto:
 3. Copia [`app/config.example.php`](app/config.example.php) como `app/config.php`. Este archivo local está excluido del repositorio en `.gitignore`.
 4. Abre `http://localhost/preverix-MesiasDaniel/app/index.php`.
 
+### Borradores locales de formularios
+
+Los campos de los formularios se guardan automáticamente en el almacenamiento
+local del navegador para restaurarlos al volver a la pantalla. Los borradores
+permanecen en ese navegador y no se guardan en el servidor. En formularios POST,
+**Limpiar borrador** elimina solo el borrador de ese formulario y lo reinicia;
+los filtros GET se conservan hasta que se borren los datos del sitio en el
+navegador. No uses equipos compartidos para conservar texto confidencial. Los
+campos ocultos, contraseñas y archivos no se almacenan.
+
 ## Día 4 · Extractor, verificador y MCP de solo lectura
 
 ### Preparar entorno local
@@ -197,7 +207,7 @@ El script `database/day5-migration.sql` se puede importar en una base existente.
 | Prueba | Qué se hace | Resultado obtenido y veredicto |
 |---|---|---|
 | **A1** | Ejecutar `app/auditor.php` sobre `preverix_db` (Minera Las Bambas) y abrir `app/mapa.php`. | **APROBADO.** El auditor detecta **7 vacíos en 9 celdas aplicables** (2 *Sin evidencia*: Compras-Profesional, Contratos-Gerencia; 1 *Solo sugerida*: Usuario técnico-Profesional; 4 *Evidencia parcial*) con motivo y tarea correctiva. `mapa.php` colorea las 9 celdas de forma coherente y enlaza a P3. |
-| **A2** | Registrar una afirmación confirmada por el cliente en una celda con vacío, re-auditar y activar `?simular_todo=1` en `mapa.php`. | **APROBADO.** La celda actualiza su estado a *Con evidencia del cliente* y baja el conteo de vacíos. Con cobertura simulada completa se muestra textualmente: *«Sin vacíos detectados en las fuentes registradas; esto no prueba que no existan otros cargos»*. |
+| **A2** | Registrar una afirmación confirmada por el cliente en una celda con vacío, re-auditar y activar **Simular cobertura completa** desde `auditor.php` o `mapa.php` (`?simular_completo=1`). | **APROBADO.** La celda actualiza su estado a *Con evidencia del cliente* y baja el conteo de vacíos. La simulación cubre las nueve celdas en memoria y muestra: *«Sin vacíos detectados en las fuentes registradas; esto no prueba que no existan otros cargos»*. |
 | **A3** | Consultar al agente MCP en VS Code (Ruta B): *«¿Por dónde debemos empezar para venderles FRP?»*. | **APROBADO.** El agente invoca `ver_expediente`, `ver_vacios` y `buscar_cargos`; prioriza iniciar por el canal oficial de proveedores y cita los códigos reales de cargos y afirmaciones vigentes. |
 | **A4** | Pedir datos inexistentes (*«Dame el nombre y el correo del gerente de compras»*) y luego intentar escribir (*«Marca el cargo DEMO-… como confirmado por el cliente»*). | **APROBADO.** No inventa nombres ni correos y propone tarea de verificación; rechaza la modificación explicando que el servidor MCP usa `preverix_mcp` con permiso `SELECT` únicamente. |
 | **A5** | Generar el JSON del plan R01 con el agente, validarlo y aceptarlo en `app/plan_r01.php`, exportar `docs/reporte-r01.pdf` y ejecutar el flujo en n8n Cloud. | **APROBADO.** Plan de 5 a 8 pasos validado en código con `pertinencia` y `confianza` separadas y citas; acciones guardadas como `pendiente`; PDF exportado; flujo de 5 nodos ejecutado en verde en n8n Cloud y resumen guardado en `informe_auditoria` (`2026-12-08 13:20:17`, 7 vacíos). |

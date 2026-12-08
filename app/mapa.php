@@ -13,7 +13,7 @@ $pdo = null;
 $expedition = null;
 $audit = null;
 $selectedCell = null;
-$simulation = is_string($_GET['simular_todo'] ?? null) && $_GET['simular_todo'] === '1';
+$simulation = auditorSimulacionCompletaSolicitada($_GET);
 $selectedFamily = is_string($_GET['familia'] ?? null) ? $_GET['familia'] : '';
 $selectedLevel = is_string($_GET['nivel'] ?? null) ? $_GET['nivel'] : '';
 
@@ -57,7 +57,7 @@ function mapaEnlaceCelda(string $familia, string $nivel, bool $simular): string
     $parameters = ['familia' => $familia, 'nivel' => $nivel];
 
     if ($simular) {
-        $parameters['simular_todo'] = '1';
+        $parameters['simular_completo'] = '1';
     }
 
     return 'mapa.php?' . http_build_query($parameters);
@@ -79,9 +79,9 @@ require __DIR__ . '/header.php';
             </div>
             <div class="map-actions">
                 <?php if ($simulation): ?>
-                    <a class="button secondary" href="mapa.php">Salir de la simulación</a>
+                    <a class="button secondary" href="auditor.php">Volver a auditoría real</a>
                 <?php else: ?>
-                    <a class="button secondary" href="mapa.php?simular_todo=1">Simular cobertura completa</a>
+                    <a class="button secondary" href="mapa.php?simular_completo=1">Simular cobertura completa</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -90,8 +90,10 @@ require __DIR__ . '/header.php';
         <?php else: ?>
             <div class="notice notice-warning">
                 <?= h($audit['total_vacios']) ?> vacíos detectados en <?= h($audit['total_aplicables']) ?> celdas aplicables.
-                <?php if ($simulation): ?>Cobertura simulada en memoria; la base de datos no fue modificada.<?php endif; ?>
             </div>
+        <?php endif; ?>
+        <?php if ($simulation): ?>
+            <p class="muted small">Cobertura simulada en memoria; la base de datos no fue modificada.</p>
         <?php endif; ?>
 
         <div class="table-wrap">
