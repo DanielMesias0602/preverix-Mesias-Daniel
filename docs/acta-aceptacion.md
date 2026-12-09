@@ -61,8 +61,6 @@ Mapeo de los ocho requisitos verificables de `docs/D0.pdf` (trazados en `docs/va
 
 ### Reflexión individual — Daniel Mesías De la Cruz
 
-La decisión más importante que tomé al armar PREVERIX fue no dejar que la inteligencia artificial guarde datos directo en MySQL ni decida si un cargo está confirmado. Todo lo que saca el extractor pasa primero por mis reglas en PHP (`verificador.php` y `auditor.php`), y al agente estratega le puse un usuario de base de datos que solo puede hacer `SELECT`.
+Desarrollar PREVERIX durante estos seis días fue un reto bastante exigente porque implicó conectar el diseño del sistema, la base de datos y la inteligencia artificial en muy poco tiempo. Al principio sentí presión y algo de frustración cuando el modelo inventaba información o cuando surgían errores al subir el proyecto o se me agotaban los creditos, pero avanzar paso a paso hasta ver todo el recorrido funcionando me dejó mucha tranquilo.
 
-Hice esto porque cuando probé textos reales y los ataques de inyección vi que el modelo a veces inventa cargos que no están en la lectura o intenta obedecer órdenes escondidas en el texto. Si dejaba que la IA escribiera sola en la base, cualquier texto falso o manipulado hubiera malogrado el directorio y el plan R01. Con las reglas en PHP, si una frase no aparece literal en la fuente, se descarta antes de guardarse.
-
-Si volviera a empezar el proyecto, haría dos cosas diferente. Primero, armaría las pruebas de PHPUnit desde el segundo o tercer día para ir probando cada regla conforme avanzaba, y no correr a última hora juntando todo. Segundo, crearía los usuarios con permisos limitados en MySQL desde el principio en vez de trabajar con `root` durante las pruebas locales.
+El principal aprendizaje de toda esta semana es que la inteligencia artificial funciona muy bien como apoyo, pero siempre necesita reglas claras y revisión constante para no alterar los datos reales de un negocio. Si volviera a empezar el proyecto desde cero, organizaria mejor mi tiempo y haria pruebas que garanticen que el sistema funciona correctamente.
