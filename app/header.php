@@ -13,6 +13,10 @@ $routeLabel = isset($routeLabels[$activeRoute])
     ? $activeRoute . ' · ' . $routeLabels[$activeRoute]
     : 'Sin ruta activa';
 $clientLabel = $headerExpedition['cliente'] ?? 'Expediente';
+$httpHost = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+$environmentLabel = (str_starts_with($httpHost, 'localhost') || str_starts_with($httpHost, '127.0.0.1'))
+    ? 'Entorno local'
+    : 'Entorno en la nube';
 $navigation = [
     'index.php' => ['index', 'P1 · Ficha de expediente'],
     'cargos.php' => ['cargos', 'P2 · Directorio'],
@@ -51,7 +55,7 @@ $navigation = [
             </a>
         <?php endforeach; ?>
     </nav>
-    <span class="connection-state"><span class="connection-dot" aria-hidden="true"></span> Entorno local</span>
+    <span class="connection-state"><span class="connection-dot" aria-hidden="true"></span> <?= htmlspecialchars($environmentLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
 </header>
 <main id="contenido" class="page-shell">
     <div class="page-heading">

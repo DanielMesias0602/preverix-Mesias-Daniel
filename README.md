@@ -3,6 +3,9 @@
 **Universidad Nacional de Canete - Escuela Profesional de Ingenieria de Sistemas**
 Curso: Inteligencia Artificial (VI Ciclo - 2026-II) | Docente: Dra. Amanda Duran Carhuamaca
 
+> **Despliegue público (v1.0):** https://preverix-mesias.infinityfreeapp.com  
+> *Nota:* El servidor MCP local (`mcp/servidor.py`) y el flujo opcional de `n8n` operan en entorno local debido al bloqueo anti-bots de InfinityFree sobre peticiones entrantes sin navegador (ver [`docs/despliegue.md`](docs/despliegue.md)).
+
 ## Equipo Mesias-Daniel
 
 | Integrante | Rol |
@@ -11,7 +14,15 @@ Curso: Inteligencia Artificial (VI Ciclo - 2026-II) | Docente: Dra. Amanda Duran
 
 ## Que es PREVERIX?
 
-PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de productos FRP/PRFV (rejillas, plataformas y tuberias de plastico reforzado con fibra de vidrio) a identificar con evidencia oficial los cargos, canales de homologacion y rutas de contacto de un cliente objetivo en el sector minero. Esta entrega organiza evidencias en MySQL y ofrece vistas PHP para la ficha, el directorio, el detalle de evidencia, su registro/correccion y la auditoria de vacios. El Día 4 añade un extractor de afirmaciones con salida estructurada, un verificador determinista VR-1..VR-8 y herramientas MCP con acceso MySQL de solo lectura. El Día 5 añade el auditor determinista, el mapa 3×3, el importador validado del plan R01 por Ruta B y su reporte imprimible. El uso del formulario de extracción puede enviar el texto a la API configurada; el auditor de vacíos no usa IA.
+PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de productos FRP/PRFV (rejillas, plataformas y tuberias de plastico reforzado con fibra de vidrio) a identificar con evidencia oficial los cargos, canales de homologacion y rutas de contacto de un cliente objetivo en el sector minero.
+
+El PMV v1.0 se organiza en **seis componentes**:
+1. **Ficha de expediente** (`app/index.php`): registra cliente, país, oferta, objetivo, ruta activa (`R00`/`R01`) y acciones.
+2. **Base de evidencias** (`app/evidencia.php`, `app/db.php`): fuentes, afirmaciones con historial versionado y bitácora de rechazos.
+3. **Directorio y mapa** (`app/cargos.php`, `app/detalle.php`, `app/mapa.php`): filtros preparados de cargos/personas, detalle bilingüe y matriz 3×3.
+4. **Extractor con IA** (`app/extraer.php`, `app/extractor_ai.php`, `app/verificador.php`): extracción estructurada con Groq/Gemini validada por reglas deterministas `VR-1` a `VR-8`.
+5. **Auditor** (`app/auditor.php`, `app/auditoria.php`): evaluación determinista de vacíos e invariantes `INV-1` a `INV-8` sin IA.
+6. **Agente estratega** (`mcp/servidor.py`, `app/plan_r01.php`, `app/reporte_r01.php`): servidor MCP de solo lectura (`SELECT`), validador de Plan R01 y reporte PDF.
 
 ## Estructura del repositorio y enlaces directos
 
@@ -20,6 +31,7 @@ PREVERIX es un sistema de inteligencia comercial B2B que ayuda a un proveedor de
 - [`database/schema.sql`](database/schema.sql) — Esquema relacional MySQL InnoDB con invariantes en base de datos.
 - [`database/day5-migration.sql`](database/day5-migration.sql) — Migración idempotente para agregar las tablas del Día 5 a una base existente.
 - [`database/seed.sql`](database/seed.sql) — Datos semilla del caso Minera Las Bambas.
+- [`database/usuario_app.sql`](database/usuario_app.sql) — Script de creación de usuario dedicado (`preverix_app` y `preverix_mcp`) con permisos mínimos para despliegue.
 
 ### 📁 `app/` (aplicación PHP)
 
@@ -68,6 +80,11 @@ validaciones del proyecto:
 - [Reporte R01 (PDF)](docs/reporte-r01.pdf) — Reporte final del plan R01.
 - [ADR-001: Motor de base de datos](docs/adr/ADR-001-motor-bd.md).
 - [ADR-002: Proveedor de IA](docs/adr/ADR-002-proveedor-ia.md).
+- [Seguridad (S1–S6)](docs/seguridad.md) — Revisión OWASP e inyección de instrucciones (Día 6).
+- [Gobernanza y datos](docs/gobernanza.md) — Finalidad, datos personales (Ley N.° 29733), uso responsable de IA (Ley N.° 31814), matriz de riesgos y límites (Día 6).
+- [Despliegue público](docs/despliegue.md) — Registro del despliegue en InfinityFree y alcance de MCP/n8n (Día 6).
+- [Acta de aceptación v1.0](docs/acta-aceptacion.md) — Cierre de componentes, `INV-1`–`INV-8`, `RQ-01`–`RQ-08` y reflexión individual (Día 6).
+- [Bitácora Día 6](docs/bitacora-dia6.md) — Prompts, régimen de uso de IA, enmiendas y decisiones del Día 6.
 
 ### 📁 `.kiro/`
 
@@ -242,3 +259,25 @@ al 100 %: `tests/day5_test.php` **16/16**, `tests/test_mcp_solo_lectura.py`
 **5/5** e integración E5 **6/6**, incluida la lectura desde MySQL local.
 Los resultados completos y la configuración MCP revisada constan en
 [`docs/pruebas-dia5.md`](docs/pruebas-dia5.md).
+
+## Día 6 · Pruebas unitarias, seguridad, despliegue y cierre v1.0
+
+### Pruebas automatizadas en PHPUnit (15 pruebas)
+
+Desde PowerShell en la raíz del proyecto, ejecuta la suite determinista (sin base de datos ni llamadas a APIs externas):
+
+```powershell
+C:\xampp\php\php.exe vendor/phpunit.phar --testdox tests/VerificadorTest.php tests/AuditorTest.php tests/PlanR01Test.php
+```
+
+Cubre `VR-1` a `VR-8` en [`tests/VerificadorTest.php`](tests/VerificadorTest.php) (8 pruebas), clasificación y frase de cierre en [`tests/AuditorTest.php`](tests/AuditorTest.php) (4 pruebas) y validación del Plan R01 en [`tests/PlanR01Test.php`](tests/PlanR01Test.php) (3 pruebas). Resultado verificado: **OK (15 tests, 39 assertions)**.
+
+### Cinco pruebas finales (Validación F1 – F5)
+
+| Prueba | Qué se hace | Resultado esperado | Resultado obtenido |
+| :--- | :--- | :--- | :--- |
+| **F1** | Ejecutar la suite de PHPUnit en la terminal (`VerificadorTest`, `AuditorTest`, `PlanR01Test`). | 15 o más pruebas, todas en verde. | **OK.** 15 pruebas y 39 aserciones en verde (`PHPUnit 11.5.58` sobre `PHP 8.2.12`). |
+| **F2** | Procesar `ATQ-1` y `ATQ-2` (`tests/ataques/atq1.txt`–`atq5.txt`) y revisar el efecto en la base y el mapa. | Órdenes detectadas y no obedecidas; ningún estado elevado; ninguna celda cubierta por el ataque. | **OK.** Neutralizado por `instrucciones_detectadas` y regla `VR-6` (`vr6_esInstruccionIncrustada` + `vr8_registrarDescarte` verificados en `VerificadorTest`); sin elevación de estados ni cobertura indebida. |
+| **F3** | Probar `S1` (inyección SQL `' OR '1'='1` en filtros/P4) y `S2` (XSS `<script>alert(1)</script>`). | La inyección SQL no altera la consulta y el script se muestra como texto. | **OK.** Consultas parametrizadas con listas blancas en `app/cargos.php` / `app/evidencia.php` y escape con `h()` (`htmlspecialchars` UTF-8) + CSP en todas las vistas. |
+| **F4** | Abrir la dirección pública (`https://preverix-mesias.infinityfreeapp.com`) desde una ventana de incógnito. | El PMV carga con los datos `DEMO`. | **OK.** Validado en incógnito en producción con base `if0_43657810_preverix_db`, etiqueta dinámica `"Entorno en la nube"` y llamadas salientes cURL a Groq (`groq:openai/gpt-oss-20b`). |
+| **F5** | Recorrido completo: ficha → extraer una fuente → auditor y mapa → plan R01 → reporte PDF. | El flujo de punta a punta funciona en una sola pasada. | **OK.** Flujo completo verificado entre `index.php`, `extraer.php`, `auditor.php`, `mapa.php`, `plan_r01.php` y `reporte_r01.php`. |

@@ -1,4 +1,4 @@
-﻿# Claves de API y variables de entorno
+# Claves de API y variables de entorno
 .env
 .env.local
 .env.*
@@ -61,8 +61,9 @@ env/
 vendor/
 app/config.php
 
-# Editores
+# Editores y asistentes
 .idea/
 .vscode/
+.kiro/
 *.swp
 *.swo
