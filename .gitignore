@@ -64,6 +64,5 @@ app/config.php
 # Editores y asistentes
 .idea/
 .vscode/
-.kiro/
 *.swp
 *.swo
